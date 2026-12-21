@@ -1,0 +1,27 @@
+server:
+  port: 0
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:rafa-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+
+rafa:
+  studio-name: Rafa Pilates
+  staff-user: equipe
+  staff-password: rafa123
+  session-secret: rafa-dev-session
+  reminder-days: 3
+  reminders-enabled: false
+  seed-demo: true
+  frontend-origin: http://localhost:5173
+  evolution:
+    base-url: ""
+    api-key: ""
+    instance: ""

@@ -1,8 +1,8 @@
 # Rafa Pilates
 
-Sistema do estúdio para agenda, prontuário, mensalidades e mensagens automáticas de WhatsApp pela Evolution API.
+Sistema do estúdio com backend em Java Spring Boot e frontend em React. A interface está em português do Brasil.
 
-A interface está em português do Brasil.
+Cobre agenda, prontuário, mensalidades e mensagens automáticas de WhatsApp pela Evolution API.
 
 ## O que o sistema faz
 
@@ -15,48 +15,57 @@ Se a Evolution API não estiver configurada, agenda, prontuário e financeiro co
 
 ## Como rodar
 
+É preciso ter Java 21, Maven e Node.js.
+
+### Backend
+
 ```bash
+cd backend
+cp ../.env.example .env
+set -a && source .env && set +a
+mvn spring-boot:run
+```
+
+A API sobe em [http://localhost:8080](http://localhost:8080). O banco H2 fica em `backend/data/rafa`. Os dados de demonstração são criados sozinhos na primeira abertura, se o banco estiver vazio.
+
+### Frontend
+
+Em outro terminal:
+
+```bash
+cd frontend
 npm install
-cp .env.example .env.local
-npm run db:seed
 npm run dev
 ```
 
-Abra [http://localhost:3000](http://localhost:3000).
+Abra [http://localhost:5173](http://localhost:5173). O Vite encaminha `/api` para o backend.
 
 Acesso de demonstração:
 
 - usuário: `equipe`
 - senha: `rafa123`
 
-Os dados de demonstração também são criados sozinhos na primeira abertura, se o banco estiver vazio.
-
 ## Evolution API
 
-Preencha em `.env.local`:
+As credenciais entram só por ambiente:
 
 ```bash
 EVOLUTION_BASE_URL=https://sua-evolution
 EVOLUTION_API_KEY=sua-chave
 EVOLUTION_INSTANCE=nome-da-instancia
-EVOLUTION_REMINDER_DAYS=3
 ```
 
 Nenhuma chave fica no código. O envio usa `POST {EVOLUTION_BASE_URL}/message/sendText/{EVOLUTION_INSTANCE}` com o cabeçalho `apikey`.
 
-Os lembretes de mensalidade rodam ao iniciar o servidor, a cada 15 minutos, e também pelo botão em **Mensagens**. Para processar manualmente:
-
-```bash
-npm run jobs:lembretes
-```
+Os lembretes de mensalidade rodam ao iniciar o servidor, a cada 15 minutos, e também pelo botão em **Mensagens**.
 
 ### Mock local, sem credenciais reais
 
 ```bash
-MOCK_EVOLUTION_KEY=mock-key npm run mock:evolution
+MOCK_EVOLUTION_KEY=mock-key node scripts/mock-evolution.mjs
 ```
 
-No `.env.local`:
+No ambiente do backend:
 
 ```bash
 EVOLUTION_BASE_URL=http://127.0.0.1:4010
@@ -67,15 +76,8 @@ EVOLUTION_INSTANCE=rafa
 ## Verificação dos fluxos
 
 ```bash
-npm run test:flows
+cd backend
+mvn test
 ```
 
-Esse script cobre agendamento, remarcação, cancelamento, evolução no prontuário, situação das mensalidades, falha segura sem credenciais e envio com um mock da Evolution API.
-
-## Dados locais
-
-O banco SQLite fica em `data/rafa.db` e não entra no Git. Para recriar a demonstração:
-
-```bash
-npm run db:seed
-```
+Os testes cobrem login, agenda, remarcação, cancelamento, evolução no prontuário, situação das mensalidades e falha segura sem credenciais da Evolution API.
