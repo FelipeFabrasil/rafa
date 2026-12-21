@@ -80,8 +80,9 @@ export default function FinancePage() {
     <div>
       <div className="page-header">
         <div>
+          <p className="eyebrow">Mensalidades</p>
           <h1>Financeiro</h1>
-          <p className="muted">Mensalidades do estúdio: quem deve, vencimento e situação de pagamento.</p>
+          <p className="lead muted">Mensalidades do estúdio: quem deve, vencimento e situação de pagamento.</p>
         </div>
       </div>
       {ok ? <p className="notice ok">{ok}</p> : null}
@@ -92,9 +93,9 @@ export default function FinancePage() {
           <p className="muted">Em aberto</p>
           <strong>{formatMoney(sum())}</strong>
         </section>
-        <section className="card stat">
+        <section className="card stat alert">
           <p className="muted">Atrasado</p>
-          <strong style={{ color: "var(--clay)" }}>{formatMoney(sum("atrasado"))}</strong>
+          <strong>{formatMoney(sum("atrasado"))}</strong>
         </section>
         <section className="card stat">
           <p className="muted">Vence em breve</p>
@@ -102,14 +103,15 @@ export default function FinancePage() {
         </section>
         <section className="card stat">
           <p className="muted">Recebido</p>
-          <strong style={{ color: "var(--sage-dark)" }}>{formatMoney(sum("pago"))}</strong>
+          <strong>{formatMoney(sum("pago"))}</strong>
         </section>
       </div>
 
-      <div className="row" style={{ margin: "16px 0" }}>
+      <div className="toolbar" style={{ marginTop: 18 }}>
         {filters.map((item) => (
           <button
             key={item.id}
+            type="button"
             className={`chip ${filtro === item.id ? "active" : ""}`}
             onClick={() => setParams({ filtro: item.id })}
           >
@@ -119,43 +121,67 @@ export default function FinancePage() {
       </div>
 
       <div className="finance-layout">
-        <section className="card table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Paciente</th>
-                <th>Competência</th>
-                <th>Vencimento</th>
-                <th>Valor</th>
-                <th>Situação</th>
-                <th>Ação</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((fee) => (
-                <tr key={fee.id}>
-                  <td>{fee.patientName}</td>
-                  <td>{competenceLabel(fee.competence)}</td>
-                  <td>{formatDateBR(fee.dueDate)}</td>
-                  <td>{formatMoney(fee.amountCents)}</td>
-                  <td>
-                    <span className={`badge ${tones[fee.viewStatus]}`}>{feeLabels[fee.viewStatus]}</span>
-                  </td>
-                  <td>
-                    {fee.status === "pago" ? (
-                      <button className="btn-ghost" type="button" onClick={() => reopen(fee.id)}>
-                        Reabrir
-                      </button>
-                    ) : (
-                      <button className="btn-ghost" type="button" onClick={() => markPaid(fee.id)}>
-                        Marcar pago
-                      </button>
-                    )}
-                  </td>
+        <section className="card">
+          <ul className="fee-cards">
+            {visible.map((fee) => (
+              <li key={`card-${fee.id}`} className="fee-card">
+                <div className="section-head">
+                  <strong>{fee.patientName}</strong>
+                  <span className={`badge ${tones[fee.viewStatus]}`}>{feeLabels[fee.viewStatus]}</span>
+                </div>
+                <p className="muted">
+                  {competenceLabel(fee.competence)} · vence {formatDateBR(fee.dueDate)} · {formatMoney(fee.amountCents)}
+                </p>
+                {fee.status === "pago" ? (
+                  <button className="btn-ghost" type="button" onClick={() => reopen(fee.id)}>
+                    Reabrir
+                  </button>
+                ) : (
+                  <button className="btn-ghost" type="button" onClick={() => markPaid(fee.id)}>
+                    Marcar pago
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="table-wrap fee-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Paciente</th>
+                  <th>Competência</th>
+                  <th>Vencimento</th>
+                  <th>Valor</th>
+                  <th>Situação</th>
+                  <th>Ação</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {visible.map((fee) => (
+                  <tr key={fee.id}>
+                    <td>{fee.patientName}</td>
+                    <td>{competenceLabel(fee.competence)}</td>
+                    <td>{formatDateBR(fee.dueDate)}</td>
+                    <td>{formatMoney(fee.amountCents)}</td>
+                    <td>
+                      <span className={`badge ${tones[fee.viewStatus]}`}>{feeLabels[fee.viewStatus]}</span>
+                    </td>
+                    <td>
+                      {fee.status === "pago" ? (
+                        <button className="btn-ghost" type="button" onClick={() => reopen(fee.id)}>
+                          Reabrir
+                        </button>
+                      ) : (
+                        <button className="btn-ghost" type="button" onClick={() => markPaid(fee.id)}>
+                          Marcar pago
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section className="card">

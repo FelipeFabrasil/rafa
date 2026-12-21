@@ -50,8 +50,9 @@ export default function MessagesPage() {
     <div>
       <div className="page-header">
         <div>
+          <p className="eyebrow">WhatsApp</p>
           <h1>Mensagens</h1>
-          <p className="muted">Confirmações de horário e lembretes de mensalidade enviados pela Evolution API.</p>
+          <p className="lead muted">Confirmações de horário e lembretes de mensalidade enviados pela Evolution API.</p>
         </div>
       </div>
       {aviso ? <p className="notice aviso">{aviso}</p> : null}
@@ -61,19 +62,22 @@ export default function MessagesPage() {
         <section className="card">
           <h2>Evolution API</h2>
           {status?.configured ? (
-            <p className="muted">
-              Configurada para a instância <strong>{status.instance}</strong>.
-            </p>
+            <>
+              <span className="badge ok">Envio disponível</span>
+              <p className="muted">
+                Configurada para a instância <strong>{status.instance}</strong>.
+              </p>
+            </>
           ) : (
             <div>
-              <p style={{ color: "var(--clay)", fontWeight: 600 }}>Envio indisponível</p>
+              <span className="badge ruim">Envio indisponível</span>
               <p className="muted">
                 Faltam as variáveis {(status?.missing ?? []).join(", ")}. O restante do sistema continua
                 funcionando e cada tentativa fica registrada abaixo.
               </p>
             </div>
           )}
-          <div className="muted" style={{ fontSize: 12, marginTop: 16 }}>
+          <div className="status-list">
             <div>EVOLUTION_BASE_URL: {status?.baseUrlDefined ? "definida" : "ausente"}</div>
             <div>EVOLUTION_API_KEY: {status?.apiKeyDefined ? "definida" : "ausente"}</div>
             <div>EVOLUTION_INSTANCE: {status?.instanceDefined ? "definida" : "ausente"}</div>
@@ -85,13 +89,16 @@ export default function MessagesPage() {
         </section>
 
         <section className="card">
-          <h2>Histórico</h2>
+          <div className="section-head">
+            <h2>Histórico</h2>
+            <span className="muted">{messages.length} mensagem(ns)</span>
+          </div>
           {messages.length === 0 ? (
             <p className="muted">Nenhuma mensagem registrada ainda.</p>
           ) : (
             <ul className="stack">
               {messages.map((message) => (
-                <li key={message.id} className="appt">
+                <li key={message.id} className="message-item">
                   <div className="row">
                     <span className={`badge ${message.status === "enviado" ? "ok" : "ruim"}`}>
                       {message.status === "enviado" ? "Enviado" : "Falhou"}
@@ -100,7 +107,7 @@ export default function MessagesPage() {
                     <span className="muted">{message.patientName ?? "Paciente"}</span>
                   </div>
                   <p>{message.body}</p>
-                  {message.error ? <p style={{ color: "var(--clay)", fontSize: 12 }}>{message.error}</p> : null}
+                  {message.error ? <p className="message-error">{message.error}</p> : null}
                   {message.status === "falhou" ? (
                     <button className="btn-ghost" type="button" onClick={() => retry(message.id)}>
                       Tentar de novo
