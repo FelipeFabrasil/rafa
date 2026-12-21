@@ -57,7 +57,6 @@ export default function App() {
             <div className="shell">
               <aside className="sidebar">
                 <BrandLockup />
-                <p className="brand-note">Rafaela C. Magalhães, Santos 8, Porto · 41 3858 9053</p>
                 <nav>
                   {links.map((link) => (
                     <NavLink key={link.href} to={link.href} end={link.href === "/"}>

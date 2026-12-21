@@ -124,13 +124,6 @@ ol {
   line-height: 1;
 }
 
-.brand-note {
-  margin: 10px 0 0;
-  color: rgba(244, 251, 251, 0.74);
-  font-size: 0.82rem;
-  line-height: 1.4;
-}
-
 .sidebar nav {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -489,11 +482,6 @@ th {
   line-height: 1.5;
 }
 
-.login-address {
-  margin-top: 18px !important;
-  font-size: 0.92rem;
-}
-
 .login-panel .brand-name {
   font-size: 2.1rem;
 }
@@ -625,10 +613,6 @@ table td:first-child {
     display: none;
   }
 
-  .brand-note {
-    display: none;
-  }
-
   .brand-name {
     font-size: 1.45rem;
   }
@@ -636,10 +620,6 @@ table td:first-child {
   .brand-mark {
     width: 46px;
     height: 46px;
-  }
-
-  .brand-note {
-    display: none;
   }
 }
 
