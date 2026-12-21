@@ -3,13 +3,17 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api, Appointment, Patient } from "../api";
 import {
   addDaysISO,
+  addMonthsISO,
   appointmentKindLabel,
   appointmentStatusLabel,
+  competenceLabel,
   formatDateBR,
+  monthGridDates,
   startOfWeekISO,
   todayISO,
   weekDates,
   weekdayLongBR,
+  weekdayShortBR,
 } from "../format";
 
 function statusTone(status: string) {
@@ -20,16 +24,21 @@ function statusTone(status: string) {
 
 export default function AgendaPage() {
   const [params, setParams] = useSearchParams();
-  const view = params.get("view") === "dia" ? "dia" : "semana";
+  const requestedView = params.get("view");
+  const view = requestedView === "dia" || requestedView === "mes" ? requestedView : "semana";
   const date = /^\d{4}-\d{2}-\d{2}$/.test(params.get("data") ?? "") ? params.get("data")! : todayISO();
   const [patients, setPatients] = useState<Patient[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [aviso, setAviso] = useState(params.get("aviso") ?? "");
   const [erro, setErro] = useState(params.get("erro") ?? "");
 
-  const rangeStart = view === "dia" ? date : startOfWeekISO(date);
-  const rangeEnd = view === "dia" ? addDaysISO(date, 1) : addDaysISO(rangeStart, 7);
+  const monthDays = useMemo(() => monthGridDates(date), [date]);
+  const rangeStart =
+    view === "dia" ? date : view === "mes" ? monthDays[0] : startOfWeekISO(date);
+  const rangeEnd =
+    view === "dia" ? addDaysISO(date, 1) : view === "mes" ? addDaysISO(monthDays[41], 1) : addDaysISO(rangeStart, 7);
   const days = useMemo(() => (view === "dia" ? [date] : weekDates(date)), [view, date]);
+  const monthKey = date.slice(0, 7);
 
   async function load() {
     const [patientList, agenda] = await Promise.all([
@@ -101,8 +110,14 @@ export default function AgendaPage() {
     }
   }
 
-  const prev = view === "dia" ? addDaysISO(date, -1) : addDaysISO(date, -7);
-  const next = view === "dia" ? addDaysISO(date, 1) : addDaysISO(date, 7);
+  const prev = view === "dia" ? addDaysISO(date, -1) : view === "mes" ? addMonthsISO(date, -1) : addDaysISO(date, -7);
+  const next = view === "dia" ? addDaysISO(date, 1) : view === "mes" ? addMonthsISO(date, 1) : addDaysISO(date, 7);
+  const periodLabel =
+    view === "dia"
+      ? `${weekdayLongBR(date)}, ${formatDateBR(date)}`
+      : view === "mes"
+        ? competenceLabel(monthKey)
+        : `Semana de ${formatDateBR(rangeStart)}`;
 
   return (
     <div>
@@ -110,7 +125,7 @@ export default function AgendaPage() {
         <div>
           <p className="eyebrow">Horários</p>
           <h1>Agenda</h1>
-          <p className="lead muted">Agende, remarque ou cancele aulas e veja o dia ou a semana.</p>
+          <p className="lead muted">Agende, remarque ou cancele aulas e veja o dia, a semana ou o mês.</p>
         </div>
       </div>
       {aviso ? <p className={`notice ${aviso.includes("não foi enviada") ? "aviso" : "ok"}`}>{aviso}</p> : null}
@@ -123,6 +138,9 @@ export default function AgendaPage() {
         <button className={`chip ${view === "semana" ? "active" : ""}`} type="button" onClick={() => go("semana", date)}>
           Semana
         </button>
+        <button className={`chip ${view === "mes" ? "active" : ""}`} type="button" onClick={() => go("mes", date)}>
+          Mês
+        </button>
         <button className="chip" type="button" onClick={() => go(view, prev)}>
           Anterior
         </button>
@@ -132,12 +150,43 @@ export default function AgendaPage() {
         <button className="chip" type="button" onClick={() => go(view, next)}>
           Próximo
         </button>
-        <span className="muted">
-          {view === "dia" ? `${weekdayLongBR(date)}, ${formatDateBR(date)}` : `Semana de ${formatDateBR(rangeStart)}`}
-        </span>
+        <span className="muted">{periodLabel}</span>
       </div>
 
-      <div className="agenda-layout">
+      <div className={`agenda-layout${view === "mes" ? " month-view" : ""}`}>
+        {view === "mes" ? (
+          <section className="card month-card">
+            <div className="month-weekdays">
+              {monthDays.slice(0, 7).map((day) => (
+                <span key={day}>{weekdayShortBR(day)}</span>
+              ))}
+            </div>
+            <div className="month-grid">
+              {monthDays.map((day) => {
+                const items = appointments.filter((item) => item.startsAt.startsWith(day));
+                const outside = day.slice(0, 7) !== monthKey;
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    className={`month-day${outside ? " outside" : ""}${day === todayISO() ? " today" : ""}${day === date ? " selected" : ""}`}
+                    onClick={() => go("dia", day)}
+                  >
+                    <span className="month-day-number">{Number(day.slice(8, 10))}</span>
+                    <span className="month-day-items">
+                      {items.slice(0, 3).map((item) => (
+                        <span key={item.id} className={`month-appt${item.status === "cancelado" ? " cancelled" : ""}`}>
+                          {item.startsAt.slice(11, 16)} {item.patientName}
+                        </span>
+                      ))}
+                      {items.length > 3 ? <span className="month-more">+{items.length - 3}</span> : null}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ) : (
         <div className={view === "semana" ? "week-grid" : "stack"}>
           {days.map((day) => {
             const items = appointments.filter((item) => item.startsAt.startsWith(day));
@@ -203,6 +252,7 @@ export default function AgendaPage() {
             );
           })}
         </div>
+        )}
 
         <section className="card">
           <h2>Novo horário</h2>

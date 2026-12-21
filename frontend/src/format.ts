@@ -65,6 +65,27 @@ export function weekDates(isoDate: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDaysISO(start, i));
 }
 
+export function startOfMonthISO(isoDate: string): string {
+  return `${isoDate.slice(0, 7)}-01`;
+}
+
+export function addMonthsISO(isoDate: string, months: number): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const shifted = new Date(Date.UTC(year, month - 1 + months, 1));
+  const lastDay = new Date(Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth() + 1, 0)).getUTCDate();
+  const safeDay = Math.min(day, lastDay);
+  return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, "0")}-${String(safeDay).padStart(2, "0")}`;
+}
+
+export function monthGridDates(isoDate: string): string[] {
+  const gridStart = startOfWeekISO(startOfMonthISO(isoDate));
+  return Array.from({ length: 42 }, (_, i) => addDaysISO(gridStart, i));
+}
+
+export function weekdayShortBR(isoDate: string): string {
+  return ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"][weekdayMondayIndex(isoDate)];
+}
+
 export function formatDateBR(isoDate: string): string {
   const [y, m, d] = isoDate.split("-");
   if (!y || !m || !d) return isoDate;

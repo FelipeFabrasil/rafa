@@ -740,10 +740,125 @@ table td:first-child {
   }
 }
 
+.month-card {
+  min-width: 0;
+}
+
+.month-weekdays,
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.month-weekdays {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.month-day {
+  width: 100%;
+  min-width: 0;
+  min-height: 108px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  padding: 8px 6px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.month-day.outside {
+  background: #f4f7f8;
+  color: var(--muted);
+}
+
+.month-day.today {
+  border-color: var(--sage);
+  box-shadow: inset 0 0 0 1px var(--sage);
+}
+
+.month-day.selected {
+  background: #e7f4f2;
+}
+
+.month-day-number {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.month-day-items {
+  display: grid;
+  gap: 3px;
+}
+
+.month-appt,
+.month-more {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.68rem;
+  line-height: 1.25;
+}
+
+.month-appt {
+  color: var(--sage-dark);
+}
+
+.month-appt.cancelled {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.month-more {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .month-card {
+    padding: 14px 8px 12px;
+  }
+
+  .month-weekdays,
+  .month-grid {
+    gap: 4px;
+  }
+
+  .month-day {
+    min-height: 68px;
+    border-radius: 10px;
+    padding: 6px 3px;
+  }
+
+  .month-appt,
+  .month-more {
+    font-size: 0.58rem;
+  }
+}
+
 @media (min-width: 1280px) {
   .agenda-layout {
     grid-template-columns: minmax(0, 1fr) 330px;
     align-items: start;
+  }
+
+  .agenda-layout.month-view {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 1680px) {
+  .agenda-layout.month-view {
+    grid-template-columns: minmax(0, 1fr) 330px;
   }
 }
 
