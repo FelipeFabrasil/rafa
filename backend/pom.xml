@@ -14,8 +14,8 @@
   <groupId>br.rafapilates</groupId>
   <artifactId>rafa-backend</artifactId>
   <version>1.0.0</version>
-  <name>Rafa Pilates Backend</name>
-  <description>API do estúdio Rafa Pilates</description>
+  <name>Studio Movimente Backend</name>
+  <description>API do Studio Movimente</description>
 
   <properties>
     <java.version>21</java.version>

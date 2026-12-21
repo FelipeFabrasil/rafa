@@ -4,7 +4,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "rafa")
 public class RafaProperties {
-  private String studioName = "Rafa Pilates";
+  private String studioName = "Studio Movimente";
   private String staffUser = "equipe";
   private String staffPassword = "rafa123";
   private String sessionSecret = "rafa-dev-session";
