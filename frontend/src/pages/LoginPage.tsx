@@ -35,7 +35,6 @@ export default function LoginPage({ onLogin }: { onLogin: (user: string) => void
             Entre para acompanhar a agenda, o prontuário e as mensalidades do Studio Movimente,
             em Pilates, Fisioterapia e Estética.
           </p>
-          <p className="login-address">Rafaela C. Magalhães, Santos 8, Porto · 41 3858 9053</p>
         </section>
         <section className="login-card">
           <p className="eyebrow">Acesso da equipe</p>
