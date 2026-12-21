@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, ApiError } from "../api";
+import { BrandLockup } from "../BrandMark";
 
 export default function LoginPage({ onLogin }: { onLogin: (user: string) => void }) {
   const navigate = useNavigate();
@@ -28,12 +29,13 @@ export default function LoginPage({ onLogin }: { onLogin: (user: string) => void
     <div className="login-wrap">
       <div className="login-shell">
         <section className="login-panel">
-          <p className="brand-kicker">Rafa Pilates</p>
-          <h1>Um espaço calmo para cuidar de cada aluno.</h1>
+          <BrandLockup />
+          <h1>Movimento, cuidado e acolhimento no mesmo espaço.</h1>
           <p>
-            Entre para acompanhar a agenda do dia, o prontuário e as mensalidades do estúdio,
-            com a mesma atenção de uma aula bem conduzida.
+            Entre para acompanhar a agenda, o prontuário e as mensalidades do Studio Movimente,
+            em Pilates, Fisioterapia e Estética.
           </p>
+          <p className="login-address">Rafaela C. Magalhães, Santos 8, Porto · 41 3858 9053</p>
         </section>
         <section className="login-card">
           <p className="eyebrow">Acesso da equipe</p>
