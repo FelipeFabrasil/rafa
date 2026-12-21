@@ -1,45 +1,18 @@
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
+# backend
+/backend/target/
+/backend/data/*.db
+/backend/data/*.mv.db
+/backend/data/*.trace.db
 
-# testing
-/coverage
+# frontend
+/frontend/node_modules/
+/frontend/dist/
 
-# next.js
-/.next/
-/out/
-
-# production
-/build
+# env
+.env
+.env.*
+!.env.example
 
 # misc
 .DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# env files
-.env*
-!.env.example
-
-# local database
-/data/*.db
-/data/*.db-*
-/data/*.db-journal
-
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+*.log

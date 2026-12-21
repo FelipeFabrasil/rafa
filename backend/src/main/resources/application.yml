@@ -1,0 +1,35 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: rafa-pilates
+  datasource:
+    url: jdbc:h2:file:./data/rafa;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: America/Sao_Paulo
+  jackson:
+    default-property-inclusion: non_null
+
+rafa:
+  studio-name: ${STUDIO_NAME:Rafa Pilates}
+  staff-user: ${STAFF_USER:equipe}
+  staff-password: ${STAFF_PASSWORD:rafa123}
+  session-secret: ${SESSION_SECRET:rafa-dev-session}
+  reminder-days: ${EVOLUTION_REMINDER_DAYS:3}
+  reminders-enabled: true
+  seed-demo: true
+  frontend-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+  evolution:
+    base-url: ${EVOLUTION_BASE_URL:}
+    api-key: ${EVOLUTION_API_KEY:}
+    instance: ${EVOLUTION_INSTANCE:}
