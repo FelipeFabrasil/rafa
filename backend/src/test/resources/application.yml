@@ -13,7 +13,7 @@ spring:
       ddl-auto: create-drop
 
 rafa:
-  studio-name: Rafa Pilates
+  studio-name: Studio Movimente
   staff-user: equipe
   staff-password: rafa123
   session-secret: rafa-dev-session

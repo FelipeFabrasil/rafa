@@ -21,7 +21,7 @@ spring:
     default-property-inclusion: non_null
 
 rafa:
-  studio-name: ${STUDIO_NAME:Rafa Pilates}
+  studio-name: ${STUDIO_NAME:Studio Movimente}
   staff-user: ${STAFF_USER:equipe}
   staff-password: ${STAFF_PASSWORD:rafa123}
   session-secret: ${SESSION_SECRET:rafa-dev-session}

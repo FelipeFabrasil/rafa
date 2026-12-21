@@ -1,4 +1,4 @@
-# Rafa Pilates
+# Studio Movimente
 
 Sistema do estúdio com backend em Java Spring Boot e frontend em React. A interface está em português do Brasil.
 
