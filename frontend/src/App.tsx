@@ -40,7 +40,7 @@ export default function App() {
   }
 
   if (!ready) {
-    return <p className="main">Carregando…</p>;
+    return <p className="loading">Preparando o estúdio…</p>;
   }
 
   return (
@@ -55,8 +55,9 @@ export default function App() {
           user ? (
             <div className="shell">
               <aside className="sidebar">
-                <p style={{ margin: 0, letterSpacing: "0.2em", fontSize: 12, opacity: 0.7 }}>ESTÚDIO</p>
-                <p style={{ margin: "4px 0 0", fontSize: 28, fontWeight: 700 }}>Rafa Pilates</p>
+                <p className="brand-kicker">Estúdio</p>
+                <p className="brand-name">Rafa Pilates</p>
+                <p className="brand-note">Agenda, cuidado e acolhimento no mesmo lugar.</p>
                 <nav>
                   {links.map((link) => (
                     <NavLink key={link.href} to={link.href} end={link.href === "/"}>
@@ -64,8 +65,8 @@ export default function App() {
                     </NavLink>
                   ))}
                 </nav>
-                <form onSubmit={logout} style={{ marginTop: 32 }}>
-                  <p style={{ margin: "0 0 8px", fontSize: 12, opacity: 0.7 }}>Conectado como {user}</p>
+                <form className="session-box" onSubmit={logout}>
+                  <p>Conectado como {user}</p>
                   <button className="linkish" type="submit">
                     Sair
                   </button>

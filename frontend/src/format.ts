@@ -23,6 +23,19 @@ const WEEKDAYS = [
   "domingo",
 ];
 
+export function greetingBR(): string {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Sao_Paulo",
+      hour: "numeric",
+      hourCycle: "h23",
+    }).format(new Date()),
+  );
+  if (hour < 12) return "Bom dia";
+  if (hour < 18) return "Boa tarde";
+  return "Boa noite";
+}
+
 export function todayISO(): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Sao_Paulo",
@@ -91,6 +104,24 @@ export const feeLabels: Record<FeeStatus, string> = {
 };
 
 type FeeStatus = "pago" | "pendente" | "vence_em_breve" | "atrasado";
+
+export const appointmentStatusLabel: Record<string, string> = {
+  agendado: "Agendado",
+  realizado: "Realizado",
+  cancelado: "Cancelado",
+  faltou: "Faltou",
+};
+
+export const appointmentKindLabel: Record<string, string> = {
+  individual: "Individual",
+  dupla: "Dupla",
+  grupo: "Grupo",
+};
+
+export const patientStatusLabel: Record<string, string> = {
+  ativo: "Ativo",
+  inativo: "Inativo",
+};
 
 export const messageKindLabel: Record<string, string> = {
   agendamento: "Agendamento",

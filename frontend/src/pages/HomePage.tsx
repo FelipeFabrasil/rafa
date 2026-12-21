@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, Dashboard } from "../api";
-import { formatDateBR, formatMoney } from "../format";
+import { appointmentStatusLabel, formatDateBR, formatMoney, greetingBR, weekdayLongBR } from "../format";
+
+function statusTone(status: string) {
+  if (status === "realizado") return "ok";
+  if (status === "cancelado" || status === "faltou") return "ruim";
+  return "info";
+}
 
 export default function HomePage() {
   const [data, setData] = useState<Dashboard | null>(null);
@@ -16,18 +22,24 @@ export default function HomePage() {
   if (erro) return <p className="notice erro">{erro}</p>;
   if (!data) return <p className="muted">Carregando resumo…</p>;
 
+  const pendingFees = [...data.overdueFees, ...data.soonFees].slice(0, 6);
+
   return (
     <div>
       <div className="page-header">
         <div>
-          <h1>Início</h1>
-          <p className="muted">Resumo do dia: agenda, mensalidades em aberto e avisos de WhatsApp.</p>
+          <p className="eyebrow">Estúdio</p>
+          <h1>{greetingBR()}, equipe</h1>
+          <p className="lead muted">
+            {weekdayLongBR(data.today)}, {formatDateBR(data.today)}. Agenda, mensalidades e avisos de
+            WhatsApp reunidos para o atendimento de hoje.
+          </p>
         </div>
       </div>
 
       {!data.evolution.configured ? (
-        <section className="card" style={{ marginBottom: 16, borderColor: "rgba(176,137,72,.4)" }}>
-          <p style={{ margin: 0, fontWeight: 600 }}>Evolution API ainda não configurada</p>
+        <section className="card" style={{ marginBottom: 16 }}>
+          <p style={{ margin: 0, fontWeight: 700 }}>Evolution API ainda não configurada</p>
           <p className="muted">
             Agenda, prontuário e financeiro seguem funcionando. As mensagens automáticas ficam registradas
             como falha até você definir {data.evolution.missing.join(", ")}.
@@ -48,7 +60,7 @@ export default function HomePage() {
           <p className="muted">Em aberto</p>
           <strong>{formatMoney(data.openAmountCents)}</strong>
         </section>
-        <section className="card stat">
+        <section className={`card stat ${data.overdueFees.length > 0 ? "alert" : ""}`}>
           <p className="muted">Mensalidades atrasadas</p>
           <strong>{data.overdueFees.length}</strong>
         </section>
@@ -56,7 +68,7 @@ export default function HomePage() {
 
       <div className="grid-2" style={{ marginTop: 16 }}>
         <section className="card">
-          <div className="row" style={{ justifyContent: "space-between" }}>
+          <div className="section-head">
             <h2>Agenda de hoje</h2>
             <Link to={`/agenda?view=dia&data=${data.today}`}>Ver agenda</Link>
           </div>
@@ -65,11 +77,14 @@ export default function HomePage() {
           ) : (
             <ul>
               {data.todayAppointments.map((item) => (
-                <li key={item.id} className="row" style={{ justifyContent: "space-between" }}>
+                <li key={item.id} className="agenda-item">
                   <span>
-                    <strong>{item.startsAt.slice(11, 16)}</strong> · {item.patientName}
+                    <span className="time-pill">{item.startsAt.slice(11, 16)}</span>
+                    {item.patientName}
                   </span>
-                  <span className={`badge ${item.status === "realizado" ? "ok" : "info"}`}>{item.status}</span>
+                  <span className={`badge ${statusTone(item.status)}`}>
+                    {appointmentStatusLabel[item.status] ?? item.status}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -77,29 +92,33 @@ export default function HomePage() {
         </section>
 
         <section className="card">
-          <div className="row" style={{ justifyContent: "space-between" }}>
+          <div className="section-head">
             <h2>Mensalidades</h2>
             <Link to="/financeiro">Abrir financeiro</Link>
           </div>
           <p className="muted">
             {data.soonFees.length} vencem em breve · {data.overdueFees.length} atrasada(s)
           </p>
-          <ul>
-            {[...data.overdueFees, ...data.soonFees].slice(0, 6).map((fee) => (
-              <li key={fee.id} className="row" style={{ justifyContent: "space-between" }}>
-                <span>{fee.patientName}</span>
-                <span className="muted">
-                  {formatDateBR(fee.dueDate)} · {formatMoney(fee.amountCents)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          {pendingFees.length === 0 ? (
+            <p className="muted">Nenhuma mensalidade próxima do vencimento.</p>
+          ) : (
+            <ul>
+              {pendingFees.map((fee) => (
+                <li key={fee.id} className="fee-line">
+                  <span>{fee.patientName}</span>
+                  <span className="muted">
+                    {formatDateBR(fee.dueDate)} · {formatMoney(fee.amountCents)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
 
       {data.failedMessages > 0 ? (
         <section className="card" style={{ marginTop: 16 }}>
-          <div className="row" style={{ justifyContent: "space-between" }}>
+          <div className="section-head">
             <h2>Mensagens com falha</h2>
             <Link to="/mensagens">Ver histórico</Link>
           </div>

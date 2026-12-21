@@ -26,28 +26,37 @@ export default function LoginPage({ onLogin }: { onLogin: (user: string) => void
 
   return (
     <div className="login-wrap">
-      <section className="card login-card">
-        <p style={{ margin: 0, letterSpacing: "0.2em", fontSize: 12, color: "var(--sage)" }}>RAFA PILATES</p>
-        <h1>Entrar</h1>
-        <p className="muted">
-          Acesso da equipe do estúdio. Demonstração: usuário <strong>equipe</strong> e senha{" "}
-          <strong>rafa123</strong>.
-        </p>
-        {erro ? <p className="notice erro">{erro}</p> : null}
-        <form className="stack" onSubmit={onSubmit}>
-          <label className="field">
-            <span>Usuário</span>
-            <input name="usuario" defaultValue="equipe" autoComplete="username" />
-          </label>
-          <label className="field">
-            <span>Senha</span>
-            <input name="senha" type="password" defaultValue="rafa123" autoComplete="current-password" />
-          </label>
-          <button className="btn" type="submit">
-            Entrar
-          </button>
-        </form>
-      </section>
+      <div className="login-shell">
+        <section className="login-panel">
+          <p className="brand-kicker">Rafa Pilates</p>
+          <h1>Um espaço calmo para cuidar de cada aluno.</h1>
+          <p>
+            Entre para acompanhar a agenda do dia, o prontuário e as mensalidades do estúdio,
+            com a mesma atenção de uma aula bem conduzida.
+          </p>
+        </section>
+        <section className="login-card">
+          <p className="eyebrow">Acesso da equipe</p>
+          <h2>Entrar</h2>
+          <p className="muted">
+            Demonstração: usuário <strong>equipe</strong> e senha <strong>rafa123</strong>.
+          </p>
+          {erro ? <p className="notice erro">{erro}</p> : null}
+          <form className="stack" onSubmit={onSubmit}>
+            <label className="field">
+              <span>Usuário</span>
+              <input name="usuario" defaultValue="equipe" autoComplete="username" />
+            </label>
+            <label className="field">
+              <span>Senha</span>
+              <input name="senha" type="password" defaultValue="rafa123" autoComplete="current-password" />
+            </label>
+            <button className="btn" type="submit">
+              Entrar
+            </button>
+          </form>
+        </section>
+      </div>
     </div>
   );
 }

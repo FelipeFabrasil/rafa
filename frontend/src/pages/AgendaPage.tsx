@@ -3,12 +3,20 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api, Appointment, Patient } from "../api";
 import {
   addDaysISO,
+  appointmentKindLabel,
+  appointmentStatusLabel,
   formatDateBR,
   startOfWeekISO,
   todayISO,
   weekDates,
   weekdayLongBR,
 } from "../format";
+
+function statusTone(status: string) {
+  if (status === "realizado") return "ok";
+  if (status === "cancelado" || status === "faltou") return "ruim";
+  return "info";
+}
 
 export default function AgendaPage() {
   const [params, setParams] = useSearchParams();
@@ -100,27 +108,28 @@ export default function AgendaPage() {
     <div>
       <div className="page-header">
         <div>
+          <p className="eyebrow">Horários</p>
           <h1>Agenda</h1>
-          <p className="muted">Agende, remarque ou cancele aulas e veja o dia ou a semana.</p>
+          <p className="lead muted">Agende, remarque ou cancele aulas e veja o dia ou a semana.</p>
         </div>
       </div>
       {aviso ? <p className={`notice ${aviso.includes("não foi enviada") ? "aviso" : "ok"}`}>{aviso}</p> : null}
       {erro ? <p className="notice erro">{erro}</p> : null}
 
-      <div className="row" style={{ marginBottom: 16 }}>
-        <button className={`chip ${view === "dia" ? "active" : ""}`} onClick={() => go("dia", date)}>
+      <div className="toolbar">
+        <button className={`chip ${view === "dia" ? "active" : ""}`} type="button" onClick={() => go("dia", date)}>
           Dia
         </button>
-        <button className={`chip ${view === "semana" ? "active" : ""}`} onClick={() => go("semana", date)}>
+        <button className={`chip ${view === "semana" ? "active" : ""}`} type="button" onClick={() => go("semana", date)}>
           Semana
         </button>
-        <button className="chip" onClick={() => go(view, prev)}>
+        <button className="chip" type="button" onClick={() => go(view, prev)}>
           Anterior
         </button>
-        <button className="chip" onClick={() => go(view, todayISO())}>
+        <button className="chip" type="button" onClick={() => go(view, todayISO())}>
           Hoje
         </button>
-        <button className="chip" onClick={() => go(view, next)}>
+        <button className="chip" type="button" onClick={() => go(view, next)}>
           Próximo
         </button>
         <span className="muted">
@@ -143,28 +152,21 @@ export default function AgendaPage() {
                   <div className="stack">
                     {items.map((item) => (
                       <article className="appt" key={item.id}>
-                        <p style={{ margin: 0, fontWeight: 600 }}>
-                          {item.startsAt.slice(11, 16)} · {item.patientName}
-                        </p>
-                        <p className="muted" style={{ margin: "4px 0" }}>
-                          {item.kind} · {item.durationMin} min · {item.status}
+                        <div className="section-head">
+                          <p className="appt-title">
+                            <span className="time-pill">{item.startsAt.slice(11, 16)}</span>
+                            {item.patientName}
+                          </p>
+                          <span className={`badge ${statusTone(item.status)}`}>
+                            {appointmentStatusLabel[item.status] ?? item.status}
+                          </span>
+                        </div>
+                        <p className="muted" style={{ margin: "8px 0 0" }}>
+                          {appointmentKindLabel[item.kind] ?? item.kind} · {item.durationMin} min
                         </p>
                         {item.notes ? <p className="muted">{item.notes}</p> : null}
                         {item.status !== "cancelado" ? (
                           <div className="stack" style={{ marginTop: 12 }}>
-                            <form className="row" onSubmit={(event) => reschedule(event, item.id)}>
-                              <label className="field">
-                                <span>Nova data</span>
-                                <input type="date" name="date" defaultValue={item.startsAt.slice(0, 10)} />
-                              </label>
-                              <label className="field">
-                                <span>Horário</span>
-                                <input type="time" name="time" defaultValue={item.startsAt.slice(11, 16)} />
-                              </label>
-                              <button className="btn-ghost" type="submit">
-                                Remarcar
-                              </button>
-                            </form>
                             <div className="row">
                               {item.status === "agendado" ? (
                                 <button className="btn-ghost" type="button" onClick={() => setStatus(item.id, "realizado")}>
@@ -175,6 +177,22 @@ export default function AgendaPage() {
                                 Cancelar
                               </button>
                             </div>
+                            <details className="reschedule">
+                              <summary>Remarcar horário</summary>
+                              <form className="row" onSubmit={(event) => reschedule(event, item.id)}>
+                                <label className="field">
+                                  <span>Nova data</span>
+                                  <input type="date" name="date" defaultValue={item.startsAt.slice(0, 10)} />
+                                </label>
+                                <label className="field">
+                                  <span>Horário</span>
+                                  <input type="time" name="time" defaultValue={item.startsAt.slice(11, 16)} />
+                                </label>
+                                <button className="btn-ghost" type="submit">
+                                  Remarcar
+                                </button>
+                              </form>
+                            </details>
                           </div>
                         ) : null}
                       </article>

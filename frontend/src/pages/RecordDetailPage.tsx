@@ -69,14 +69,16 @@ export default function RecordDetailPage() {
     }
   }
 
+  if (erro && !patient) return <p className="notice erro">{erro}</p>;
   if (!patient) return <p className="muted">Carregando prontuário…</p>;
 
   return (
     <div>
       <div className="page-header">
         <div>
-          <h1>Prontuário · {patient.name}</h1>
-          <p className="muted">Registre a evolução e consulte o histórico clínico do paciente.</p>
+          <p className="eyebrow">Prontuário</p>
+          <h1>{patient.name}</h1>
+          <p className="lead muted">Registre a evolução e consulte o histórico clínico do paciente.</p>
         </div>
       </div>
       {ok ? <p className="notice ok">{ok}</p> : null}

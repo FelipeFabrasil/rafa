@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, Patient } from "../api";
-import { formatPhoneBR } from "../format";
+import { formatPhoneBR, patientStatusLabel } from "../format";
 
 export default function PatientsPage() {
   const navigate = useNavigate();
@@ -42,27 +42,33 @@ export default function PatientsPage() {
     <div>
       <div className="page-header">
         <div>
+          <p className="eyebrow">Cadastro</p>
           <h1>Pacientes</h1>
-          <p className="muted">Cadastro usado pela agenda, pelo prontuário e pelas mensalidades.</p>
+          <p className="lead muted">Cadastro usado pela agenda, pelo prontuário e pelas mensalidades.</p>
         </div>
       </div>
       {erro ? <p className="notice erro">{erro}</p> : null}
       <div className="patients-layout">
         <section className="card">
-          <h2>Lista</h2>
+          <div className="section-head">
+            <h2>Alunos</h2>
+            <span className="muted">{patients.length} cadastro(s)</span>
+          </div>
           <ul>
             {patients.map((patient) => (
-              <li key={patient.id} className="row" style={{ justifyContent: "space-between", padding: "12px 0" }}>
+              <li key={patient.id} className="person-row">
                 <div>
                   <Link to={`/pacientes/${patient.id}`}>
                     <strong>{patient.name}</strong>
                   </Link>
-                  <p className="muted" style={{ margin: 0 }}>
+                  <p className="muted" style={{ margin: "4px 0 0" }}>
                     {formatPhoneBR(patient.phone)}
                   </p>
                 </div>
                 <div className="row">
-                  <span className={`badge ${patient.status === "ativo" ? "ok" : "neutro"}`}>{patient.status}</span>
+                  <span className={`badge ${patient.status === "ativo" ? "ok" : "neutro"}`}>
+                    {patientStatusLabel[patient.status] ?? patient.status}
+                  </span>
                   <Link to={`/prontuario/${patient.id}`}>Prontuário</Link>
                 </div>
               </li>
