@@ -89,9 +89,9 @@ ol {
   width: 58px;
   height: 58px;
   flex: 0 0 auto;
-  background: #f7fbfc;
-  border-radius: 16px;
-  padding: 4px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: transparent;
 }
 
 .brand-services {
