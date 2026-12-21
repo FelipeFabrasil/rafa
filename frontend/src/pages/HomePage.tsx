@@ -28,7 +28,7 @@ export default function HomePage() {
     <div>
       <div className="page-header">
         <div>
-          <p className="eyebrow">Estúdio</p>
+          <p className="eyebrow">Studio Movimente</p>
           <h1>{greetingBR()}, equipe</h1>
           <p className="lead muted">
             {weekdayLongBR(data.today)}, {formatDateBR(data.today)}. Agenda, mensalidades e avisos de

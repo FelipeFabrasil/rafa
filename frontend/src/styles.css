@@ -1,16 +1,19 @@
 :root {
-  --bg: #f6f1e8;
-  --bg-deep: #efe6d8;
-  --ink: #24312b;
-  --muted: #6b756e;
-  --card: #fffdf9;
-  --line: #e7dccb;
-  --sage: #3d6b56;
-  --sage-dark: #244638;
-  --clay: #c46a4a;
-  --gold: #c4a46a;
-  --blush: #f3e4d8;
-  --shadow: 0 18px 40px rgba(52, 42, 30, 0.08);
+  --bg: #eef3f4;
+  --bg-deep: #e3ebed;
+  --ink: #2c3336;
+  --muted: #667378;
+  --card: #fbfcfc;
+  --line: #d5dee1;
+  --sage: #3d9a92;
+  --sage-dark: #246963;
+  --clay: #b56b72;
+  --gold: #8aa8b0;
+  --blush: #d7e8ea;
+  --rose: #c49298;
+  --concrete: #c5ced1;
+  --curtain: #f7fbfc;
+  --shadow: 0 18px 40px rgba(44, 62, 68, 0.08);
   --radius: 22px;
 }
 
@@ -28,8 +31,8 @@ body {
   margin: 0;
   color: var(--ink);
   background:
-    radial-gradient(circle at top left, rgba(196, 164, 106, 0.18), transparent 32%),
-    radial-gradient(circle at 90% 10%, rgba(61, 107, 86, 0.12), transparent 28%),
+    radial-gradient(circle at top left, rgba(147, 186, 207, 0.28), transparent 34%),
+    radial-gradient(circle at 90% 8%, rgba(61, 154, 146, 0.14), transparent 30%),
     var(--bg);
   font-family: "Nunito Sans", "Segoe UI", sans-serif;
 }
@@ -71,9 +74,31 @@ ol {
 }
 
 .sidebar {
-  background: linear-gradient(180deg, #2c5344 0%, #1e3b30 100%);
-  color: #f7f3ec;
+  background: linear-gradient(180deg, #2a7a73 0%, #1d5551 100%);
+  color: #f4fbfb;
   padding: 22px 18px 18px;
+}
+
+.brand-lockup {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.brand-mark {
+  width: 58px;
+  height: 58px;
+  flex: 0 0 auto;
+  object-fit: contain;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.brand-services {
+  margin: 4px 0 0;
+  color: rgba(244, 251, 251, 0.78);
+  font-size: 0.74rem;
+  line-height: 1.3;
 }
 
 .brand-kicker,
@@ -86,7 +111,7 @@ ol {
 }
 
 .brand-kicker {
-  color: rgba(247, 243, 236, 0.68);
+  color: #c8efe9;
 }
 
 .eyebrow {
@@ -94,15 +119,16 @@ ol {
 }
 
 .brand-name {
-  margin: 6px 0 0;
-  font-size: 2rem;
+  margin: 2px 0 0;
+  font-size: 1.7rem;
   line-height: 1;
 }
 
 .brand-note {
-  margin: 8px 0 0;
-  color: rgba(247, 243, 236, 0.72);
-  font-size: 0.92rem;
+  margin: 10px 0 0;
+  color: rgba(244, 251, 251, 0.74);
+  font-size: 0.82rem;
+  line-height: 1.4;
 }
 
 .sidebar nav {
@@ -131,7 +157,7 @@ ol {
 }
 
 .sidebar a.active {
-  background: #f6f1e8;
+  background: #f7fbfc;
   color: var(--sage-dark);
   font-weight: 700;
 }
@@ -179,7 +205,7 @@ ol {
 
 .card {
   background: var(--card);
-  border: 1px solid rgba(231, 220, 203, 0.9);
+  border: 1px solid rgba(197, 206, 209, 0.95);
   border-radius: var(--radius);
   padding: 22px;
   box-shadow: var(--shadow);
@@ -348,7 +374,7 @@ ol {
 .field input:focus,
 .field select:focus,
 .field textarea:focus {
-  outline: 2px solid rgba(61, 107, 86, 0.25);
+  outline: 2px solid rgba(61, 154, 146, 0.28);
   border-color: var(--sage);
 }
 
@@ -445,22 +471,31 @@ th {
 .login-panel {
   padding: 36px 28px;
   background:
-    linear-gradient(160deg, rgba(36, 70, 56, 0.92), rgba(36, 70, 56, 0.78)),
-    #244638;
-  color: #f7f3ec;
+    linear-gradient(160deg, rgba(36, 105, 99, 0.94), rgba(29, 85, 81, 0.88)),
+    #1d5551;
+  color: #f4fbfb;
 }
 
 .login-panel h1 {
-  margin: 14px 0 12px;
-  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  margin: 22px 0 12px;
+  font-size: clamp(2.1rem, 5vw, 3.1rem);
   line-height: 0.98;
 }
 
 .login-panel p {
   margin: 0;
   max-width: 28rem;
-  color: rgba(247, 243, 236, 0.82);
+  color: rgba(244, 251, 251, 0.84);
   line-height: 1.5;
+}
+
+.login-address {
+  margin-top: 18px !important;
+  font-size: 0.92rem;
+}
+
+.login-panel .brand-name {
+  font-size: 2.1rem;
 }
 
 .login-card {
@@ -543,7 +578,7 @@ table td:first-child {
 }
 
 .note {
-  border-left: 3px solid rgba(61, 107, 86, 0.35);
+  border-left: 3px solid rgba(61, 154, 146, 0.4);
   padding: 2px 0 2px 14px;
 }
 
@@ -595,7 +630,16 @@ table td:first-child {
   }
 
   .brand-name {
-    font-size: 1.7rem;
+    font-size: 1.45rem;
+  }
+
+  .brand-mark {
+    width: 46px;
+    height: 46px;
+  }
+
+  .brand-note {
+    display: none;
   }
 }
 
@@ -610,6 +654,27 @@ table td:first-child {
   .page-header .btn {
     width: 100%;
     justify-content: center;
+  }
+}
+
+@media (max-width: 859px) {
+  .login-wrap {
+    padding: 12px;
+    align-items: start;
+  }
+
+  .login-panel,
+  .login-card {
+    padding: 22px 20px;
+  }
+
+  .login-panel h1 {
+    margin-top: 14px;
+    font-size: 1.85rem;
+  }
+
+  .login-panel .brand-name {
+    font-size: 1.7rem;
   }
 }
 

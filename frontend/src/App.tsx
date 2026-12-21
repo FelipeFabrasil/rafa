@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Navigate, NavLink, Route, Routes, useNavigate } from "react-router-dom";
 import { api } from "./api";
+import { BrandLockup } from "./BrandMark";
 import AgendaPage from "./pages/AgendaPage";
 import FinancePage from "./pages/FinancePage";
 import HomePage from "./pages/HomePage";
@@ -55,9 +56,8 @@ export default function App() {
           user ? (
             <div className="shell">
               <aside className="sidebar">
-                <p className="brand-kicker">Estúdio</p>
-                <p className="brand-name">Rafa Pilates</p>
-                <p className="brand-note">Agenda, cuidado e acolhimento no mesmo lugar.</p>
+                <BrandLockup />
+                <p className="brand-note">Rafaela C. Magalhães, Santos 8, Porto · 41 3858 9053</p>
                 <nav>
                   {links.map((link) => (
                     <NavLink key={link.href} to={link.href} end={link.href === "/"}>
