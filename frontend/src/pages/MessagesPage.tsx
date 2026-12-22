@@ -22,8 +22,12 @@ function formatCountdown(msLeft: number) {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
+function hidesEnvVarNames(text: string) {
+  return /EVOLUTION_[A-Z0-9_]+/.test(text);
+}
+
 function humanWhatsAppDetail(detail: string | null | undefined, fallback: string) {
-  if (!detail || /EVOLUTION_[A-Z0-9_]+/.test(detail)) {
+  if (!detail || hidesEnvVarNames(detail)) {
     return fallback;
   }
   return detail;
@@ -81,7 +85,9 @@ export default function MessagesPage() {
   }, []);
 
   useEffect(() => {
-    loadHistory().catch((error: Error) => setErro(error.message));
+    loadHistory().catch((error: Error) =>
+      setErro(humanWhatsAppDetail(error.message, "Não foi possível carregar as mensagens.")),
+    );
   }, [loadHistory]);
 
   useEffect(() => {
@@ -160,7 +166,11 @@ export default function MessagesPage() {
       setErro("");
       await loadHistory();
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível processar.");
+      setErro(
+        error instanceof Error
+          ? humanWhatsAppDetail(error.message, "Não foi possível processar.")
+          : "Não foi possível processar.",
+      );
     }
   }
 
@@ -170,7 +180,11 @@ export default function MessagesPage() {
       setAviso(result.aviso);
       await loadHistory();
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível reenviar.");
+      setErro(
+        error instanceof Error
+          ? humanWhatsAppDetail(error.message, "Não foi possível reenviar.")
+          : "Não foi possível reenviar.",
+      );
     }
   }
 
@@ -183,7 +197,11 @@ export default function MessagesPage() {
       setAviso(payload.connected ? "WhatsApp já conectado." : "QR atualizado. Escaneie a partir de outro aparelho.");
       await loadHistory();
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível atualizar o QR.");
+      setErro(
+        error instanceof Error
+          ? humanWhatsAppDetail(error.message, "Não foi possível atualizar o QR.")
+          : "Não foi possível atualizar o QR.",
+      );
     } finally {
       setBusy(false);
     }
@@ -205,11 +223,15 @@ export default function MessagesPage() {
       } else if (payload.connected) {
         setAviso("WhatsApp já conectado.");
       } else if (payload.detail) {
-        setErro(payload.detail);
+        setErro(humanWhatsAppDetail(payload.detail, "Não foi possível gerar o código."));
       }
       await loadHistory();
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível gerar o código.");
+      setErro(
+        error instanceof Error
+          ? humanWhatsAppDetail(error.message, "Não foi possível gerar o código.")
+          : "Não foi possível gerar o código.",
+      );
     } finally {
       setBusy(false);
     }
@@ -234,7 +256,11 @@ export default function MessagesPage() {
         qrRequestedRef.current = false;
       }
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível desconectar.");
+      setErro(
+        error instanceof Error
+          ? humanWhatsAppDetail(error.message, "Não foi possível desconectar.")
+          : "Não foi possível desconectar.",
+      );
     } finally {
       setBusy(false);
     }
@@ -393,7 +419,11 @@ export default function MessagesPage() {
                     <span className="muted">{message.patientName ?? "Paciente"}</span>
                   </div>
                   <p>{message.body}</p>
-                  {message.error ? <p className="message-error">{message.error}</p> : null}
+                  {message.error ? (
+                    <p className="message-error">
+                      {humanWhatsAppDetail(message.error, "Não foi possível enviar esta mensagem.")}
+                    </p>
+                  ) : null}
                   {message.status === "falhou" ? (
                     <button className="btn-ghost" type="button" onClick={() => retry(message.id)}>
                       Tentar de novo
