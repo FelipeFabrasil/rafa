@@ -43,6 +43,8 @@ npm run dev
 
 Abra [http://localhost:5173](http://localhost:5173). O Vite encaminha `/api` para o backend.
 
+A interface carrega **Playfair Display** nos títulos e **Nunito Sans** no texto, nos formulários, nas tabelas e na agenda, pelo Google Fonts. O projeto não empacota os arquivos de fonte: depois do build, o navegador ainda busca essas famílias em `fonts.googleapis.com` e `fonts.gstatic.com`.
+
 Acesso de demonstração:
 
 - usuário: `equipe`
