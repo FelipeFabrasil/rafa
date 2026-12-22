@@ -27,6 +27,7 @@ rafa:
   first-access-code: ${FIRST_ACCESS_CODE:}
   maintenance-user: ${MAINTENANCE_USER:}
   maintenance-password: ${MAINTENANCE_PASSWORD:}
+  maintenance-name: ${MAINTENANCE_NAME:Felipe Fabrasil}
   session-secret: ${SESSION_SECRET:rafa-dev-session}
   reminder-days: ${EVOLUTION_REMINDER_DAYS:3}
   reminders-enabled: true

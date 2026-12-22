@@ -80,7 +80,7 @@ export default function App() {
               <main className="main">
                 <BackButton />
                 <Routes>
-                  <Route path="/" element={<HomePage />} />
+                  <Route path="/" element={<HomePage nome={user.nome} />} />
                   <Route path="/agenda" element={<AgendaPage />} />
                   <Route path="/cadastro" element={<CadastroPage />} />
                   <Route path="/pacientes" element={<PatientsPage />} />
