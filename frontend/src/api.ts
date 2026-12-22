@@ -25,6 +25,30 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   return data as T;
 }
 
+export async function downloadFile(path: string, filename: string): Promise<void> {
+  const response = await fetch(path, { credentials: "include" });
+  if (!response.ok) {
+    const text = await response.text();
+    let message = "Não foi possível baixar o arquivo.";
+    try {
+      const data = text ? JSON.parse(text) : null;
+      if (data?.erro) message = data.erro;
+    } catch {
+      // A resposta de erro do PDF pode não ser JSON.
+    }
+    throw new ApiError(response.status, message);
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 export type PersonKind = "paciente" | "aluno";
 
 export type Patient = {

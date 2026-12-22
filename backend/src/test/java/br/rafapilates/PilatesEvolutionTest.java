@@ -1,13 +1,19 @@
 package br.rafapilates;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.rafapilates.service.StudioClock;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -80,6 +86,10 @@ class PilatesEvolutionTest {
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.erro").value("A ficha de evolução diária de Pilates é só para aluno."));
 
+    mvc.perform(get("/api/patients/" + paciente + "/pilates-ficha.pdf").cookie(session))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.erro").value("A ficha de evolução diária de Pilates é só para aluno."));
+
     mvc.perform(
             post("/api/patients/" + aluno + "/notes")
                 .cookie(session)
@@ -90,6 +100,70 @@ class PilatesEvolutionTest {
                     """
                         .formatted(clock.todayISO())))
         .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void alunoPdfUsesSavedSessionsAndPaginatesEveryThree() throws Exception {
+    long aluno = createPerson("Elena Souza", "aluno");
+    mvc.perform(
+            post("/api/patients/" + aluno + "/pilates-evolutions")
+                .cookie(session)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"sessionDate":"%s","entrada":["REFORMER","ALONG","MMSS"],"saida":"Boa estabilidade escapular.","therapistSignature":"Rafaela Mendes"}
+                    """
+                        .formatted(clock.todayISO())))
+        .andExpect(status().isOk());
+    for (int i = 1; i < 4; i++) {
+      mvc.perform(
+              post("/api/patients/" + aluno + "/pilates-evolutions")
+                  .cookie(session)
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content(
+                      """
+                      {"sessionDate":"%s","entrada":["SOLO"],"saida":"Sessão extra %d","therapistSignature":"Rafaela Mendes"}
+                      """
+                          .formatted(clock.addDaysISO(clock.todayISO(), -i), i)))
+          .andExpect(status().isOk());
+    }
+
+    MvcResult pdf =
+        mvc.perform(get("/api/patients/" + aluno + "/pilates-ficha.pdf").cookie(session))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType("application/pdf"))
+            .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("ficha-evolucao-pilates-elena-souza.pdf")))
+            .andReturn();
+
+    byte[] bytes = pdf.getResponse().getContentAsByteArray();
+    assertThat(bytes).startsWith("%PDF".getBytes());
+    try (PDDocument document = Loader.loadPDF(bytes)) {
+      assertThat(document.getNumberOfPages()).isEqualTo(2);
+      String text = new PDFTextStripper().getText(document);
+      assertThat(text).contains("FICHA DE EVOLUÇÃO DIÁRIA PILATES");
+      assertThat(text).contains("Elena Souza");
+      assertThat(text).contains("REFORMER");
+      assertThat(text).contains("ALONG.");
+      assertThat(text).contains("Boa estabilidade escapular.");
+      assertThat(text).contains("Rafaela Mendes");
+      assertThat(text).contains("Sessão extra 3");
+    }
+  }
+
+  @Test
+  void alunoWithoutSessionsStillGetsABlankSheet() throws Exception {
+    long aluno = createPerson("Bruno Henrique Lima", "aluno");
+    MvcResult pdf =
+        mvc.perform(get("/api/patients/" + aluno + "/pilates-ficha.pdf").cookie(session))
+            .andExpect(status().isOk())
+            .andReturn();
+    try (PDDocument document = Loader.loadPDF(pdf.getResponse().getContentAsByteArray())) {
+      assertThat(document.getNumberOfPages()).isEqualTo(1);
+      String text = new PDFTextStripper().getText(document);
+      assertThat(text).contains("Bruno Henrique Lima");
+      assertThat(text).contains("ENTRADA:");
+      assertThat(text).doesNotContain("Sessão");
+    }
   }
 
   private long createPerson(String name, String kind) throws Exception {

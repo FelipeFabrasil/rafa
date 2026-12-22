@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { api, EvolutionNote, Patient, PilatesEvolution } from "../api";
+import { api, downloadFile, EvolutionNote, Patient, PilatesEvolution } from "../api";
 import { formatDateBR, personKindText, pilatesEntradaLabel, pilatesEntradaOptions, todayISO } from "../format";
 
 export default function RecordDetailPage() {
@@ -11,6 +11,7 @@ export default function RecordDetailPage() {
   const [entrada, setEntrada] = useState<string[]>([]);
   const [ok, setOk] = useState("");
   const [erro, setErro] = useState("");
+  const [baixandoPdf, setBaixandoPdf] = useState(false);
 
   async function load() {
     const loadedPatient = await api<Patient>(`/api/patients/${id}`);
@@ -103,6 +104,29 @@ export default function RecordDetailPage() {
     setEntrada((current) => (current.includes(code) ? current.filter((item) => item !== code) : [...current, code]));
   }
 
+  async function baixarFichaPdf() {
+    if (!patient) return;
+    setBaixandoPdf(true);
+    try {
+      const slug = patient.name
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)/g, "");
+      await downloadFile(
+        `/api/patients/${patient.id}/pilates-ficha.pdf`,
+        `ficha-evolucao-pilates-${slug || "aluno"}.pdf`,
+      );
+      setOk("PDF da ficha baixado");
+      setErro("");
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : "Não foi possível baixar a ficha.");
+    } finally {
+      setBaixandoPdf(false);
+    }
+  }
+
   if (erro && !patient) return <p className="notice erro">{erro}</p>;
   if (!patient) return <p className="muted">Carregando ficha…</p>;
 
@@ -122,6 +146,11 @@ export default function RecordDetailPage() {
                 : "Escolha se este cadastro é paciente ou aluno. O prontuário clínico continua disponível até a classificação."}
           </p>
         </div>
+        {aluno ? (
+          <button className="btn" type="button" onClick={baixarFichaPdf} disabled={baixandoPdf}>
+            {baixandoPdf ? "Baixando PDF…" : "Baixar PDF da ficha"}
+          </button>
+        ) : null}
       </div>
       {ok ? <p className="notice ok">{ok}</p> : null}
       {erro ? <p className="notice erro">{erro}</p> : null}

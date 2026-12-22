@@ -8,7 +8,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -123,6 +125,17 @@ public class StudioController {
   public Map<String, Object> addPilatesEvolution(
       @PathVariable long id, @RequestBody Map<String, Object> body) {
     return studio.addPilatesEvolution(id, body);
+  }
+
+  @GetMapping("/patients/{id}/pilates-ficha.pdf")
+  public ResponseEntity<byte[]> pilatesSheet(@PathVariable long id) {
+    byte[] pdf = studio.pilatesSheetPdf(id);
+    ContentDisposition disposition =
+        ContentDisposition.attachment().filename(studio.pilatesSheetFilename(id)).build();
+    return ResponseEntity.ok()
+        .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+        .contentType(MediaType.APPLICATION_PDF)
+        .body(pdf);
   }
 
   @GetMapping("/appointments")

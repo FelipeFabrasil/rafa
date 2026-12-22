@@ -15,6 +15,7 @@ import br.rafapilates.repo.MonthlyFeeRepository;
 import br.rafapilates.repo.PatientRepository;
 import br.rafapilates.repo.PilatesEvolutionRepository;
 import br.rafapilates.web.ApiException;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -62,6 +63,7 @@ public class StudioService {
   private final EvolutionClient evolution;
   private final StudioClock clock;
   private final RafaProperties properties;
+  private final PilatesSheetPdf pilatesSheetPdf;
 
   public StudioService(
       PatientRepository patients,
@@ -73,7 +75,8 @@ public class StudioService {
       MessageService messageService,
       EvolutionClient evolution,
       StudioClock clock,
-      RafaProperties properties) {
+      RafaProperties properties,
+      PilatesSheetPdf pilatesSheetPdf) {
     this.patients = patients;
     this.notes = notes;
     this.pilatesEvolutions = pilatesEvolutions;
@@ -84,6 +87,7 @@ public class StudioService {
     this.evolution = evolution;
     this.clock = clock;
     this.properties = properties;
+    this.pilatesSheetPdf = pilatesSheetPdf;
   }
 
   public List<Map<String, Object>> listPatients(boolean includeInactive) {
@@ -199,6 +203,28 @@ public class StudioService {
     evolution.setCreatedAt(clock.nowLocalDateTime());
     pilatesEvolutions.save(evolution);
     return pilatesEvolutionView(evolution);
+  }
+
+  public byte[] pilatesSheetPdf(long patientId) {
+    Patient patient = requirePatient(patientId);
+    requireAlunoRecord(patient);
+    return pilatesSheetPdf.render(
+        patient.getName(), pilatesEvolutions.findByPatientIdOrderBySessionDateDescIdDesc(patientId));
+  }
+
+  public String pilatesSheetFilename(long patientId) {
+    Patient patient = requirePatient(patientId);
+    requireAlunoRecord(patient);
+    String slug =
+        Normalizer.normalize(patient.getName(), Normalizer.Form.NFD)
+            .replaceAll("\\p{M}+", "")
+            .toLowerCase(Locale.ROOT)
+            .replaceAll("[^a-z0-9]+", "-")
+            .replaceAll("(^-|-$)", "");
+    if (slug.isBlank()) {
+      slug = "aluno";
+    }
+    return "ficha-evolucao-pilates-" + slug + ".pdf";
   }
 
   public List<Map<String, Object>> listAppointments(String from, String to) {
