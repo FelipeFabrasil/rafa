@@ -1,0 +1,39 @@
+# Postgres dedicado do Studio Movimente.
+# Não use este arquivo para a Evolution (movimente-evolution-db) nem para outros apps.
+#
+# Antes de subir:
+#   ss -tlnp
+# Confirme que a porta escolhida está livre. A sugestão é 5435 em 127.0.0.1.
+# Não reutilize 5433 nem 5434.
+
+name: movimente-db
+
+services:
+  movimente-db:
+    image: postgres:16
+    container_name: movimente-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${MOVIMENTE_DB_NAME:-movimente}
+      POSTGRES_USER: ${MOVIMENTE_DB_USER:-movimente}
+      POSTGRES_PASSWORD: ${MOVIMENTE_DB_PASSWORD:?defina MOVIMENTE_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:${MOVIMENTE_DB_PORT:-5435}:5432"
+    volumes:
+      - movimente-db-data:/var/lib/postgresql/data
+    networks:
+      - movimente-db-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  movimente-db-data:
+    name: movimente-db-data
+
+networks:
+  movimente-db-net:
+    name: movimente-db-net
+    driver: bridge
