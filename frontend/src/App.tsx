@@ -8,6 +8,7 @@ import FinancePage from "./pages/FinancePage";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import MessagesPage from "./pages/MessagesPage";
+import CadastroPage from "./pages/CadastroPage";
 import PatientDetailPage from "./pages/PatientDetailPage";
 import PatientsPage from "./pages/PatientsPage";
 import RecordDetailPage from "./pages/RecordDetailPage";
@@ -16,7 +17,8 @@ import RecordsPage from "./pages/RecordsPage";
 const links = [
   { href: "/", label: "Início" },
   { href: "/agenda", label: "Agenda" },
-  { href: "/pacientes", label: "Cadastro" },
+  { href: "/cadastro", label: "Cadastro" },
+  { href: "/pacientes", label: "Pacientes e alunos" },
   { href: "/prontuario", label: "Prontuário" },
   { href: "/financeiro", label: "Financeiro" },
   { href: "/mensagens", label: "Mensagens" },
@@ -78,6 +80,7 @@ export default function App() {
                 <Routes>
                   <Route path="/" element={<HomePage />} />
                   <Route path="/agenda" element={<AgendaPage />} />
+                  <Route path="/cadastro" element={<CadastroPage />} />
                   <Route path="/pacientes" element={<PatientsPage />} />
                   <Route path="/pacientes/:id" element={<PatientDetailPage />} />
                   <Route path="/prontuario" element={<RecordsPage />} />

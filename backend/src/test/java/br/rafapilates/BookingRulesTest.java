@@ -182,6 +182,17 @@ class BookingRulesTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
+                    {"name":"Cadastro antigo","phone":"11900002222","status":"ativo"}
+                    """))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.erro").value("Escolha se o cadastro é paciente (fisioterapia) ou aluno (pilates)."));
+
+    mvc.perform(
+            put("/api/patients/" + legacy.getId())
+                .cookie(session)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
                     {"name":"Cadastro antigo","phone":"11900002222","kind":"aluno","status":"ativo"}
                     """))
         .andExpect(status().isOk())

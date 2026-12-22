@@ -1,13 +1,17 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { api, Patient } from "../api";
+import { Link } from "react-router-dom";
+import { api, Patient, PersonKind } from "../api";
 import { formatPhoneBR, patientStatusLabel, personKindText } from "../format";
 
+function hasKind(patient: Patient): patient is Patient & { kind: PersonKind } {
+  return patient.kind === "paciente" || patient.kind === "aluno";
+}
+
 export default function PatientsPage() {
-  const navigate = useNavigate();
   const [patients, setPatients] = useState<Patient[]>([]);
   const [filtro, setFiltro] = useState("todos");
   const [erro, setErro] = useState("");
+  const [ok, setOk] = useState("");
 
   async function load() {
     setPatients(await api<Patient[]>("/api/patients"));
@@ -17,31 +21,35 @@ export default function PatientsPage() {
     load().catch((error: Error) => setErro(error.message));
   }, []);
 
+  const pending = useMemo(() => patients.filter((patient) => !hasKind(patient)), [patients]);
+  const classified = useMemo(() => patients.filter(hasKind), [patients]);
   const visible = useMemo(
-    () => patients.filter((patient) => (filtro === "todos" ? true : (patient.kind ?? "sem") === filtro)),
-    [patients, filtro],
+    () => classified.filter((patient) => (filtro === "todos" ? true : patient.kind === filtro)),
+    [classified, filtro],
   );
 
-  async function createPatient(event: FormEvent<HTMLFormElement>) {
+  async function classify(event: FormEvent<HTMLFormElement>, patient: Patient) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    const kind = String(form.get("kind") ?? "");
     try {
-      const created = await api<Patient>("/api/patients", {
-        method: "POST",
+      await api(`/api/patients/${patient.id}`, {
+        method: "PUT",
         body: JSON.stringify({
-          name: String(form.get("name") ?? ""),
-          phone: String(form.get("phone") ?? ""),
-          email: String(form.get("email") ?? ""),
-          birthDate: String(form.get("birthDate") ?? ""),
-          anamnesis: String(form.get("anamnesis") ?? ""),
-          kind: String(form.get("kind") ?? ""),
-          mensalidade: String(form.get("mensalidade") ?? "320"),
-          vencimento: String(form.get("vencimento") ?? "10"),
+          name: patient.name,
+          phone: patient.phone,
+          email: patient.email ?? "",
+          birthDate: patient.birthDate ?? "",
+          anamnesis: patient.anamnesis ?? "",
+          status: patient.status,
+          kind,
         }),
       });
-      navigate(`/pacientes/${created.id}`);
+      setOk(`${patient.name} agora aparece como ${kind === "aluno" ? "aluno" : "paciente"}.`);
+      setErro("");
+      await load();
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível cadastrar.");
+      setErro(error instanceof Error ? error.message : "Não foi possível classificar o cadastro.");
     }
   }
 
@@ -55,14 +63,56 @@ export default function PatientsPage() {
             Paciente é fisioterapia. Aluno é Pilates. A agenda da Rafa mostra os dois.
           </p>
         </div>
+        <Link className="btn" to="/cadastro">
+          Novo cadastro
+        </Link>
       </div>
       {erro ? <p className="notice erro">{erro}</p> : null}
+      {ok ? <p className="notice ok">{ok}</p> : null}
+      {pending.length > 0 ? (
+        <section className="card" style={{ marginBottom: 16 }}>
+          <div className="section-head">
+            <h2>Escolha paciente ou aluno</h2>
+            <span className="muted">{pending.length} cadastro(s) antigo(s)</span>
+          </div>
+          <p className="muted">
+            Estes cadastros ainda não têm tipo. Escolha paciente ou aluno para cada um entrar na lista.
+            O sistema não inventa o tipo.
+          </p>
+          <ul>
+            {pending.map((patient) => (
+              <li key={patient.id} className="person-row">
+                <div>
+                  <strong>{patient.name}</strong>
+                  <p className="muted" style={{ margin: "4px 0 0" }}>
+                    {formatPhoneBR(patient.phone)}
+                  </p>
+                </div>
+                <form className="row" onSubmit={(event) => classify(event, patient)}>
+                  <label className="field">
+                    <span>Tipo</span>
+                    <select name="kind" required defaultValue="">
+                      <option value="" disabled>
+                        Escolha paciente ou aluno
+                      </option>
+                      <option value="paciente">Paciente (fisioterapia)</option>
+                      <option value="aluno">Aluno (pilates)</option>
+                    </select>
+                  </label>
+                  <button className="btn" type="submit">
+                    Classificar
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <div className="toolbar">
         {[
           { id: "todos", label: "Todos" },
           { id: "paciente", label: "Pacientes" },
           { id: "aluno", label: "Alunos" },
-          { id: "sem", label: "Sem tipo" },
         ].map((item) => (
           <button
             key={item.id}
@@ -74,12 +124,14 @@ export default function PatientsPage() {
           </button>
         ))}
       </div>
-      <div className="patients-layout">
-        <section className="card">
-          <div className="section-head">
-            <h2>Cadastros</h2>
-            <span className="muted">{visible.length} cadastro(s)</span>
-          </div>
+      <section className="card">
+        <div className="section-head">
+          <h2>Pacientes e alunos</h2>
+          <span className="muted">{visible.length} cadastro(s)</span>
+        </div>
+        {visible.length === 0 ? (
+          <p className="muted">Nenhum cadastro neste filtro.</p>
+        ) : (
           <ul>
             {visible.map((patient) => (
               <li key={patient.id} className="person-row">
@@ -92,7 +144,7 @@ export default function PatientsPage() {
                   </p>
                 </div>
                 <div className="row">
-                  <span className={`badge ${patient.kind === "paciente" ? "alerta" : patient.kind === "aluno" ? "info" : "neutro"}`}>
+                  <span className={`badge ${patient.kind === "paciente" ? "alerta" : "info"}`}>
                     {personKindText(patient.kind)}
                   </span>
                   <span className={`badge ${patient.status === "ativo" ? "ok" : "neutro"}`}>
@@ -105,54 +157,8 @@ export default function PatientsPage() {
               </li>
             ))}
           </ul>
-        </section>
-        <section className="card">
-          <h2>Novo cadastro</h2>
-          <form className="stack" onSubmit={createPatient}>
-            <label className="field">
-              <span>Tipo</span>
-              <select name="kind" required defaultValue="">
-                <option value="" disabled>
-                  Escolha paciente ou aluno
-                </option>
-                <option value="paciente">Paciente (fisioterapia)</option>
-                <option value="aluno">Aluno (pilates)</option>
-              </select>
-            </label>
-            <label className="field">
-              <span>Nome</span>
-              <input name="name" required />
-            </label>
-            <label className="field">
-              <span>WhatsApp</span>
-              <input name="phone" placeholder="11900000000" required />
-            </label>
-            <label className="field">
-              <span>E-mail</span>
-              <input name="email" type="email" />
-            </label>
-            <label className="field">
-              <span>Nascimento</span>
-              <input name="birthDate" type="date" />
-            </label>
-            <label className="field">
-              <span>Anamnese inicial</span>
-              <textarea name="anamnesis" rows={3} />
-            </label>
-            <label className="field">
-              <span>Mensalidade (R$)</span>
-              <input name="mensalidade" defaultValue="320" />
-            </label>
-            <label className="field">
-              <span>Dia de vencimento</span>
-              <input name="vencimento" type="number" min={1} max={28} defaultValue={10} />
-            </label>
-            <button className="btn" type="submit">
-              Cadastrar
-            </button>
-          </form>
-        </section>
-      </div>
+        )}
+      </section>
     </div>
   );
 }
