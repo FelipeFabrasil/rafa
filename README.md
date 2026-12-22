@@ -28,6 +28,8 @@ mvn spring-boot:run
 
 A API sobe em [http://localhost:8080](http://localhost:8080). O banco H2 fica em `backend/data/rafa`. Os dados de demonstração são criados sozinhos na primeira abertura, se o banco estiver vazio.
 
+Desenvolvimento e testes continuam no H2. Produção pode usar PostgreSQL com `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` e `SPRING_DATASOURCE_PASSWORD`.
+
 ### Frontend
 
 Em outro terminal:
@@ -74,6 +76,46 @@ EVOLUTION_BASE_URL=http://127.0.0.1:4010
 EVOLUTION_API_KEY=mock-key
 EVOLUTION_INSTANCE=rafa
 ```
+
+## Produção com PostgreSQL
+
+O Postgres do Studio Movimente é próprio: container `movimente-db`, volume `movimente-db-data` e rede `movimente-db-net`. Ele escuta só em `127.0.0.1`. A porta sugerida é **5435**; confirme com `ss -tlnp` antes de subir. Não use 5433, 5434 nem o Postgres da Evolution (`movimente-evolution-db`).
+
+```bash
+cp deploy/movimente-db.env.example deploy/movimente-db.env
+# preencha MOVIMENTE_DB_PASSWORD e confira MOVIMENTE_DB_PORT
+docker compose --env-file deploy/movimente-db.env -f deploy/movimente-db.compose.yml up -d
+```
+
+No `.env` do backend:
+
+```bash
+SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5435/movimente
+SPRING_DATASOURCE_USERNAME=movimente
+SPRING_DATASOURCE_PASSWORD=a-mesma-senha-do-compose
+RAFA_SEED_DEMO=false
+```
+
+### Cópia única do H2
+
+A produção atual guarda os dados em `jdbc:h2:file:/var/lib/studio-movimente/rafa`. A cópia lê esse arquivo e grava pacientes, agenda, evolução, mensalidades e o histórico de mensagens no Postgres, preservando os IDs. O H2 não é apagado.
+
+1. Pare `studio-movimente`, para o H2 não ficar bloqueado.
+2. Faça backup de `/var/lib/studio-movimente/`.
+3. Suba o `movimente-db`.
+4. Gere o JAR e rode a cópia:
+
+```bash
+cd backend && mvn -DskipTests package
+set -a && source .env && set +a
+../scripts/migrate-h2-to-postgres.sh
+```
+
+O comando recusa bancos de outros sistemas e as portas 5433 e 5434. Se o Postgres de destino já tiver linhas, ele para. `--force` apaga só as tabelas do Movimente no destino e copia de novo.
+
+5. Suba o backend já apontando para o Postgres.
+
+Os testes `mvn test` seguem no H2 em memória. O teste da cópia só roda se houver um Postgres de teste acessível.
 
 ## Verificação dos fluxos
 
