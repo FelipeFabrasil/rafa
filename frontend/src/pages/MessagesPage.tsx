@@ -22,6 +22,17 @@ function formatCountdown(msLeft: number) {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
+function hidesEnvVarNames(text: string) {
+  return /EVOLUTION_[A-Z0-9_]+/.test(text);
+}
+
+function humanWhatsAppDetail(detail: string | null | undefined, fallback: string) {
+  if (!detail || hidesEnvVarNames(detail)) {
+    return fallback;
+  }
+  return detail;
+}
+
 function formatConnectedPhone(phone: string | null) {
   const digits = String(phone || "").replace(/\D/g, "");
   if (!digits) return null;
@@ -74,7 +85,9 @@ export default function MessagesPage() {
   }, []);
 
   useEffect(() => {
-    loadHistory().catch((error: Error) => setErro(error.message));
+    loadHistory().catch((error: Error) =>
+      setErro(humanWhatsAppDetail(error.message, "Não foi possível carregar as mensagens.")),
+    );
   }, [loadHistory]);
 
   useEffect(() => {
@@ -153,7 +166,11 @@ export default function MessagesPage() {
       setErro("");
       await loadHistory();
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível processar.");
+      setErro(
+        error instanceof Error
+          ? humanWhatsAppDetail(error.message, "Não foi possível processar.")
+          : "Não foi possível processar.",
+      );
     }
   }
 
@@ -163,7 +180,11 @@ export default function MessagesPage() {
       setAviso(result.aviso);
       await loadHistory();
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível reenviar.");
+      setErro(
+        error instanceof Error
+          ? humanWhatsAppDetail(error.message, "Não foi possível reenviar.")
+          : "Não foi possível reenviar.",
+      );
     }
   }
 
@@ -176,7 +197,11 @@ export default function MessagesPage() {
       setAviso(payload.connected ? "WhatsApp já conectado." : "QR atualizado. Escaneie a partir de outro aparelho.");
       await loadHistory();
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível atualizar o QR.");
+      setErro(
+        error instanceof Error
+          ? humanWhatsAppDetail(error.message, "Não foi possível atualizar o QR.")
+          : "Não foi possível atualizar o QR.",
+      );
     } finally {
       setBusy(false);
     }
@@ -198,11 +223,15 @@ export default function MessagesPage() {
       } else if (payload.connected) {
         setAviso("WhatsApp já conectado.");
       } else if (payload.detail) {
-        setErro(payload.detail);
+        setErro(humanWhatsAppDetail(payload.detail, "Não foi possível gerar o código."));
       }
       await loadHistory();
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível gerar o código.");
+      setErro(
+        error instanceof Error
+          ? humanWhatsAppDetail(error.message, "Não foi possível gerar o código.")
+          : "Não foi possível gerar o código.",
+      );
     } finally {
       setBusy(false);
     }
@@ -227,7 +256,11 @@ export default function MessagesPage() {
         qrRequestedRef.current = false;
       }
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível desconectar.");
+      setErro(
+        error instanceof Error
+          ? humanWhatsAppDetail(error.message, "Não foi possível desconectar.")
+          : "Não foi possível desconectar.",
+      );
     } finally {
       setBusy(false);
     }
@@ -261,8 +294,10 @@ export default function MessagesPage() {
         ) : null}
         {!configured ? (
           <p className="muted">
-            {whatsapp?.detail ??
-              "Evolution API não configurada. O restante do sistema continua funcionando."}
+            {humanWhatsAppDetail(
+              whatsapp?.detail,
+              "Evolution API não configurada. O restante do sistema continua funcionando.",
+            )}
           </p>
         ) : null}
 
@@ -289,7 +324,7 @@ export default function MessagesPage() {
                 {qr?.qrBase64 ? (
                   <img src={qr.qrBase64} alt="QR Code para conectar o WhatsApp" />
                 ) : (
-                  <p className="muted">{qr?.detail ?? "Carregando QR…"}</p>
+                  <p className="muted">{humanWhatsAppDetail(qr?.detail, "Carregando QR…")}</p>
                 )}
               </div>
               <p className="muted">O status atualiza sozinho até conectar. O QR só muda se você tocar em Atualizar QR.</p>
@@ -344,24 +379,21 @@ export default function MessagesPage() {
           {status?.configured ? (
             <>
               <span className="badge ok">Envio disponível</span>
-              <p className="muted">
-                Configurada para a instância <strong>{status.instance}</strong>.
-              </p>
+              {status.instance ? (
+                <p className="muted">
+                  Configurada para a instância <strong>{status.instance}</strong>.
+                </p>
+              ) : null}
             </>
           ) : (
             <div>
               <span className="badge ruim">Envio indisponível</span>
               <p className="muted">
-                Faltam as variáveis {(status?.missing ?? []).join(", ")}. O restante do sistema continua
-                funcionando e cada tentativa fica registrada abaixo.
+                O envio ainda não está configurado. O restante do sistema continua funcionando e cada
+                tentativa fica registrada abaixo.
               </p>
             </div>
           )}
-          <div className="status-list">
-            <div>EVOLUTION_BASE_URL: {status?.baseUrlDefined ? "definida" : "ausente"}</div>
-            <div>EVOLUTION_API_KEY: {status?.apiKeyDefined ? "definida" : "ausente"}</div>
-            <div>EVOLUTION_INSTANCE: {status?.instanceDefined ? "definida" : "ausente"}</div>
-          </div>
           <button className="btn" type="button" style={{ marginTop: 16 }} onClick={runReminders}>
             Processar lembretes de mensalidade
           </button>
@@ -387,7 +419,11 @@ export default function MessagesPage() {
                     <span className="muted">{message.patientName ?? "Paciente"}</span>
                   </div>
                   <p>{message.body}</p>
-                  {message.error ? <p className="message-error">{message.error}</p> : null}
+                  {message.error ? (
+                    <p className="message-error">
+                      {humanWhatsAppDetail(message.error, "Não foi possível enviar esta mensagem.")}
+                    </p>
+                  ) : null}
                   {message.status === "falhou" ? (
                     <button className="btn-ghost" type="button" onClick={() => retry(message.id)}>
                       Tentar de novo

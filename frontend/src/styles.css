@@ -570,14 +570,6 @@ table td:first-child {
   padding: 2px 0 2px 14px;
 }
 
-.status-list {
-  margin-top: 16px;
-  color: var(--muted);
-  font-size: 0.82rem;
-  display: grid;
-  gap: 4px;
-}
-
 .page-header .btn {
   text-decoration: none;
   display: inline-flex;

@@ -16,7 +16,13 @@ export default function HomePage() {
   useEffect(() => {
     api<Dashboard>("/api/dashboard")
       .then(setData)
-      .catch((error: Error) => setErro(error.message));
+      .catch((error: Error) =>
+        setErro(
+          /EVOLUTION_[A-Z0-9_]+/.test(error.message)
+            ? "Não foi possível carregar o resumo."
+            : error.message,
+        ),
+      );
   }, []);
 
   if (erro) return <p className="notice erro">{erro}</p>;
@@ -42,7 +48,7 @@ export default function HomePage() {
           <p style={{ margin: 0, fontWeight: 700 }}>Evolution API ainda não configurada</p>
           <p className="muted">
             Agenda, prontuário e financeiro seguem funcionando. As mensagens automáticas ficam registradas
-            como falha até você definir {data.evolution.missing.join(", ")}.
+            como falha até o envio estar configurado.
           </p>
         </section>
       ) : null}
