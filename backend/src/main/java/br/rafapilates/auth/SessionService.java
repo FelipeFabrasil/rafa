@@ -11,14 +11,11 @@ import org.springframework.stereotype.Service;
 public class SessionService {
   public static final String COOKIE = "rafa_session";
   private final RafaProperties properties;
+  private final AuthService auth;
 
-  public SessionService(RafaProperties properties) {
+  public SessionService(RafaProperties properties, AuthService auth) {
     this.properties = properties;
-  }
-
-  public boolean checkCredentials(String user, String password) {
-    return safeEqual(user, properties.getStaffUser())
-        && safeEqual(password, properties.getStaffPassword());
+    this.auth = auth;
   }
 
   public String createSessionValue(String user) {
@@ -38,7 +35,7 @@ public class SessionService {
     if (!safeEqual(parts[2], sign(payload))) {
       return null;
     }
-    if (!safeEqual(parts[0], properties.getStaffUser())) {
+    if (!auth.isSessionUser(parts[0])) {
       return null;
     }
     return parts[0];

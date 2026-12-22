@@ -7,6 +7,10 @@ public class RafaProperties {
   private String studioName = "Studio Movimente";
   private String staffUser = "equipe";
   private String staffPassword = "rafa123";
+  private String firstAccessCode = "";
+  private String maintenanceUser = "";
+  private String maintenancePassword = "";
+  private String maintenanceName = "Manutenção";
   private String sessionSecret = "rafa-dev-session";
   private int reminderDays = 3;
   private boolean remindersEnabled = true;
@@ -36,6 +40,38 @@ public class RafaProperties {
 
   public void setStaffPassword(String staffPassword) {
     this.staffPassword = staffPassword;
+  }
+
+  public String getFirstAccessCode() {
+    return firstAccessCode == null ? "" : firstAccessCode;
+  }
+
+  public void setFirstAccessCode(String firstAccessCode) {
+    this.firstAccessCode = firstAccessCode;
+  }
+
+  public String getMaintenanceUser() {
+    return maintenanceUser == null ? "" : maintenanceUser.trim();
+  }
+
+  public void setMaintenanceUser(String maintenanceUser) {
+    this.maintenanceUser = maintenanceUser;
+  }
+
+  public String getMaintenancePassword() {
+    return maintenancePassword == null ? "" : maintenancePassword;
+  }
+
+  public void setMaintenancePassword(String maintenancePassword) {
+    this.maintenancePassword = maintenancePassword;
+  }
+
+  public String getMaintenanceName() {
+    return maintenanceName == null || maintenanceName.isBlank() ? "Manutenção" : maintenanceName;
+  }
+
+  public void setMaintenanceName(String maintenanceName) {
+    this.maintenanceName = maintenanceName;
   }
 
   public String getSessionSecret() {

@@ -16,6 +16,9 @@ rafa:
   studio-name: Studio Movimente
   staff-user: equipe
   staff-password: rafa123
+  first-access-code: ""
+  maintenance-user: ""
+  maintenance-password: ""
   session-secret: rafa-dev-session
   reminder-days: 3
   reminders-enabled: false

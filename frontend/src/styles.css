@@ -447,6 +447,15 @@ ol {
   margin-top: 8px;
 }
 
+.login-card .notice .btn,
+.login-card .notice .login-forgot {
+  margin-top: 10px;
+}
+
+.login-card .stack > .login-forgot {
+  justify-self: start;
+}
+
 .field input,
 .field select,
 .field textarea,

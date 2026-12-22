@@ -24,15 +24,17 @@ const links = [
   { href: "/mensagens", label: "Mensagens" },
 ];
 
+type SessionUser = { usuario: string; nome: string };
+
 export default function App() {
-  const [user, setUser] = useState<string | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(null);
   const [ready, setReady] = useState(false);
   const navigate = useNavigate();
   useAppHistory();
 
   useEffect(() => {
-    api<{ usuario: string }>("/api/auth/me")
-      .then((data) => setUser(data.usuario))
+    api<{ usuario: string; nome?: string }>("/api/auth/me")
+      .then((data) => setUser({ usuario: data.usuario, nome: data.nome || data.usuario }))
       .catch(() => setUser(null))
       .finally(() => setReady(true));
   }, []);
@@ -69,7 +71,7 @@ export default function App() {
                   ))}
                 </nav>
                 <form className="session-box" onSubmit={logout}>
-                  <p>Conectado como {user}</p>
+                  <p>Conectado como {user.nome}</p>
                   <button className="linkish" type="submit">
                     Sair
                   </button>

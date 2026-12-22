@@ -1,5 +1,6 @@
 package br.rafapilates.web;
 
+import br.rafapilates.auth.AuthService;
 import br.rafapilates.auth.SessionService;
 import br.rafapilates.service.MessageService;
 import br.rafapilates.service.StudioClock;
@@ -26,13 +27,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api")
 public class StudioController {
   private final SessionService sessions;
+  private final AuthService auth;
   private final StudioService studio;
   private final MessageService messages;
   private final StudioClock clock;
 
   public StudioController(
-      SessionService sessions, StudioService studio, MessageService messages, StudioClock clock) {
+      SessionService sessions,
+      AuthService auth,
+      StudioService studio,
+      MessageService messages,
+      StudioClock clock) {
     this.sessions = sessions;
+    this.auth = auth;
     this.studio = studio;
     this.messages = messages;
     this.clock = clock;
@@ -44,22 +51,33 @@ public class StudioController {
   }
 
   @PostMapping("/auth/login")
-  public ResponseEntity<Map<String, String>> login(@RequestBody Map<String, String> body) {
-    String user = body.getOrDefault("usuario", "").trim();
-    String password = body.getOrDefault("senha", "").trim();
-    if (!sessions.checkCredentials(user, password)) {
-      return ResponseEntity.status(401).body(Map.of("erro", "Usuário ou senha inválidos."));
+  public ResponseEntity<Map<String, Object>> login(@RequestBody Map<String, String> body) {
+    Map<String, Object> result =
+        auth.login(body.getOrDefault("usuario", ""), body.getOrDefault("senha", ""));
+    if (Boolean.TRUE.equals(result.get("primeiroAcesso"))) {
+      return ResponseEntity.ok(result);
     }
-    ResponseCookie cookie =
-        ResponseCookie.from(SessionService.COOKIE, sessions.createSessionValue(user))
-            .httpOnly(true)
-            .sameSite("Lax")
-            .path("/")
-            .maxAge(Duration.ofHours(12))
-            .build();
-    return ResponseEntity.ok()
-        .header(HttpHeaders.SET_COOKIE, cookie.toString())
-        .body(Map.of("usuario", user));
+    return withSession(result);
+  }
+
+  @PostMapping("/auth/primeiro-acesso")
+  public ResponseEntity<Map<String, Object>> firstAccess(@RequestBody Map<String, String> body) {
+    return withSession(
+        auth.completeFirstAccess(
+            body.getOrDefault("usuario", ""),
+            body.getOrDefault("codigo", ""),
+            body.getOrDefault("senha", ""),
+            body.getOrDefault("confirmacao", "")));
+  }
+
+  @PostMapping("/auth/redefinir-senha")
+  public ResponseEntity<Map<String, Object>> resetPassword(@RequestBody Map<String, String> body) {
+    return withSession(
+        auth.resetPassword(
+            body.getOrDefault("usuario", ""),
+            body.getOrDefault("codigo", ""),
+            body.getOrDefault("senha", ""),
+            body.getOrDefault("confirmacao", "")));
   }
 
   @PostMapping("/auth/logout")
@@ -78,7 +96,19 @@ public class StudioController {
 
   @GetMapping("/auth/me")
   public Map<String, String> me(HttpServletRequest request) {
-    return Map.of("usuario", String.valueOf(request.getAttribute("staffUser")));
+    return auth.profile(String.valueOf(request.getAttribute("staffUser")));
+  }
+
+  private ResponseEntity<Map<String, Object>> withSession(Map<String, Object> result) {
+    String user = String.valueOf(result.get("usuario"));
+    ResponseCookie cookie =
+        ResponseCookie.from(SessionService.COOKIE, sessions.createSessionValue(user))
+            .httpOnly(true)
+            .sameSite("Lax")
+            .path("/")
+            .maxAge(Duration.ofHours(12))
+            .build();
+    return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie.toString()).body(result);
   }
 
   @GetMapping("/dashboard")
