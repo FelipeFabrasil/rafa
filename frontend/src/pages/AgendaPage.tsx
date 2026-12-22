@@ -322,7 +322,7 @@ export default function AgendaPage() {
             </button>
           </form>
           <p className="muted" style={{ marginTop: 12 }}>
-            <Link to="/pacientes">Cadastrar paciente ou aluno</Link>
+            <Link to="/cadastro">Cadastrar paciente ou aluno</Link>
           </p>
         </section>
       </div>

@@ -7,7 +7,8 @@ Cobre agenda, prontuário, mensalidades e mensagens automáticas de WhatsApp pel
 ## O que o sistema faz
 
 - **Agenda:** uma agenda da Rafa para fisioterapia e Pilates. Cria, remarca e cancela horários, com visão por dia, semana e mês.
-- **Cadastro:** cada pessoa é paciente (fisioterapia) ou aluno (pilates). Cadastros antigos sem tipo ficam pendentes até a equipe escolher na edição. Cadastro novo exige o tipo.
+- **Cadastro:** tela só para registrar a pessoa. O cadastro novo exige escolher paciente (fisioterapia) ou aluno (pilates).
+- **Pacientes e alunos:** lista de quem já está cadastrado. Cada pessoa aparece como paciente ou aluno. Cadastros antigos sem tipo ficam fora da lista até a equipe escolher o tipo. O sistema não inventa o tipo.
 - **Prontuário:** anamnese e evolução clínica do paciente. No prontuário do paciente dá para baixar o PDF com o nome e as evoluções já salvas. O aluno usa a ficha de evolução diária de Pilates, com histórico sem limite de sessões. Na ficha do aluno dá para baixar o PDF da ficha, com até três sessões por página.
 - **Financeiro:** mensalidades com vencimento, valores em aberto, pagos e atrasados.
 - **Mensagens:** ao agendar ou remarcar um horário, cerca de 24 horas antes da aula, e quando uma mensalidade está perto de vencer ou já venceu, o sistema tenta enviar WhatsApp pela Evolution API.

@@ -142,7 +142,9 @@ public class StudioService {
     patient.setBirthDate(blankToNull(text(body, "birthDate")));
     patient.setAnamnesis(blankToNull(text(body, "anamnesis")));
     patient.setStatus("inativo".equals(text(body, "status")) ? "inativo" : "ativo");
-    if (body.containsKey("kind") && !text(body, "kind").isBlank()) {
+    if (!PersonKinds.isKnown(patient.getKind())) {
+      patient.setKind(parsePersonKind(text(body, "kind"), true));
+    } else if (body.containsKey("kind") && !text(body, "kind").isBlank()) {
       patient.setKind(parsePersonKind(text(body, "kind"), true));
     }
     patients.save(patient);
