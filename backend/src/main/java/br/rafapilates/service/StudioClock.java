@@ -31,6 +31,18 @@ public class StudioClock {
     return LocalDateTime.now(TZ).format(DATE_TIME);
   }
 
+  public LocalDateTime parseLocalDateTime(String localDateTime) {
+    return LocalDateTime.parse(localDateTime, DATE_TIME);
+  }
+
+  public String formatLocalDateTime(LocalDateTime localDateTime) {
+    return localDateTime.format(DATE_TIME);
+  }
+
+  public String plusHoursLocal(String localDateTime, int hours) {
+    return formatLocalDateTime(parseLocalDateTime(localDateTime).plusHours(hours));
+  }
+
   public String currentCompetence() {
     return todayISO().substring(0, 7);
   }

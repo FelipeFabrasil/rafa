@@ -5,18 +5,25 @@ import br.rafapilates.domain.Appointment;
 import br.rafapilates.domain.MessageLog;
 import br.rafapilates.domain.MonthlyFee;
 import br.rafapilates.domain.Patient;
+import br.rafapilates.repo.AppointmentRepository;
 import br.rafapilates.repo.MessageLogRepository;
 import br.rafapilates.repo.MonthlyFeeRepository;
 import br.rafapilates.repo.PatientRepository;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class MessageService {
+  static final int APPOINTMENT_REMINDER_HOURS = 24;
+  static final String APPOINTMENT_REMINDER_KIND = "lembrete_horario";
+
   private final MessageLogRepository messages;
   private final MonthlyFeeRepository fees;
   private final PatientRepository patients;
+  private final AppointmentRepository appointments;
   private final EvolutionClient evolution;
   private final StudioClock clock;
   private final RafaProperties properties;
@@ -25,12 +32,14 @@ public class MessageService {
       MessageLogRepository messages,
       MonthlyFeeRepository fees,
       PatientRepository patients,
+      AppointmentRepository appointments,
       EvolutionClient evolution,
       StudioClock clock,
       RafaProperties properties) {
     this.messages = messages;
     this.fees = fees;
     this.patients = patients;
+    this.appointments = appointments;
     this.evolution = evolution;
     this.clock = clock;
     this.properties = properties;
@@ -86,6 +95,57 @@ public class MessageService {
       }
     }
     return new ReminderSummary(considered, sent, failed, skipped);
+  }
+
+  @Transactional
+  public ReminderSummary runAppointmentReminders() {
+    String now = clock.nowLocalDateTime();
+    String windowEnd = clock.plusHoursLocal(now, APPOINTMENT_REMINDER_HOURS);
+    List<Appointment> due =
+        appointments.findByStatusAndStartsAtGreaterThanAndStartsAtLessThanEqualOrderByStartsAtAsc(
+            "agendado", now, windowEnd);
+    int sent = 0;
+    int failed = 0;
+    int skipped = 0;
+    int considered = 0;
+
+    for (Appointment appointment : due) {
+      Patient patient = patients.findById(appointment.getPatientId()).orElse(null);
+      if (patient == null || !"ativo".equals(patient.getStatus())) {
+        continue;
+      }
+      if (bookedInsideReminderWindow(appointment)) {
+        continue;
+      }
+      considered += 1;
+      DispatchResult result = dispatchAppointmentReminder(appointment, patient);
+      if (result.skipped() && "ignorado".equals(result.status())) {
+        skipped += 1;
+      } else if ("enviado".equals(result.status())) {
+        sent += 1;
+      } else {
+        failed += 1;
+      }
+    }
+    return new ReminderSummary(considered, sent, failed, skipped);
+  }
+
+  @Transactional
+  public DispatchResult retryAppointmentReminder(Appointment appointment, Patient patient) {
+    if (!"agendado".equals(appointment.getStatus())) {
+      return new DispatchResult(true, "ignorado", "Agendamento cancelado ou encerrado.");
+    }
+    String now = clock.nowLocalDateTime();
+    if (appointment.getStartsAt().compareTo(now) <= 0) {
+      return new DispatchResult(true, "ignorado", "O horário já começou.");
+    }
+    if (appointment.getStartsAt().compareTo(clock.plusHoursLocal(now, APPOINTMENT_REMINDER_HOURS)) > 0) {
+      return new DispatchResult(true, "ignorado", "Ainda faltam mais de 24 horas para o horário.");
+    }
+    if (bookedInsideReminderWindow(appointment)) {
+      return new DispatchResult(true, "ignorado", "Horário marcado com menos de 24 horas de antecedência.");
+    }
+    return dispatchAppointmentReminder(appointment, patient);
   }
 
   @Transactional
@@ -151,6 +211,44 @@ public class MessageService {
     log.setUpdatedAt(now);
     messages.save(log);
     return new DispatchResult(false, status, error);
+  }
+
+  private DispatchResult dispatchAppointmentReminder(Appointment appointment, Patient patient) {
+    return dispatch(
+        APPOINTMENT_REMINDER_KIND,
+        patient,
+        appointmentReminderMessage(patient.getName(), appointment),
+        appointmentReminderDedupeKey(appointment),
+        appointment.getId(),
+        null,
+        true);
+  }
+
+  static String appointmentReminderDedupeKey(Appointment appointment) {
+    return APPOINTMENT_REMINDER_KIND + ":" + appointment.getId() + ":" + appointment.getStartsAt();
+  }
+
+  private boolean bookedInsideReminderWindow(Appointment appointment) {
+    String bookedAt =
+        appointment.getBookedAt() == null || appointment.getBookedAt().isBlank()
+            ? appointment.getCreatedAt()
+            : appointment.getBookedAt();
+    LocalDateTime booked = clock.parseLocalDateTime(bookedAt);
+    LocalDateTime start = clock.parseLocalDateTime(appointment.getStartsAt());
+    return Duration.between(booked, start).compareTo(Duration.ofHours(APPOINTMENT_REMINDER_HOURS)) < 0;
+  }
+
+  private String appointmentReminderMessage(String patientName, Appointment appointment) {
+    String when = clock.formatDateTimeBR(appointment.getStartsAt());
+    return "Olá, "
+        + patientName
+        + "! Lembrete: seu horário no "
+        + properties.getStudioName()
+        + " é em "
+        + when
+        + " ("
+        + kindLabel(appointment.getKind())
+        + "). Se precisar remarcar, é só responder esta mensagem.";
   }
 
   private String appointmentMessage(String patientName, Appointment appointment, boolean rescheduled) {

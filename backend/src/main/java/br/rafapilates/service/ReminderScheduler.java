@@ -54,5 +54,16 @@ public class ReminderScheduler {
     } catch (Exception error) {
       log.error("Falha ao processar lembretes de mensalidade", error);
     }
+    try {
+      MessageService.ReminderSummary summary = messages.runAppointmentReminders();
+      log.info(
+          "Lembretes de horário: {} considerado(s), {} enviado(s), {} falha(s), {} já enviado(s).",
+          summary.considered(),
+          summary.sent(),
+          summary.failed(),
+          summary.skipped());
+    } catch (Exception error) {
+      log.error("Falha ao processar lembretes de horário", error);
+    }
   }
 }
