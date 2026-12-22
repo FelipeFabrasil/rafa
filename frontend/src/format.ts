@@ -151,3 +151,38 @@ export const messageKindLabel: Record<string, string> = {
   lembrete_horario: "Lembrete de horário",
   cobranca_vencimento: "Cobrança de mensalidade",
 };
+
+export function isTechnicalWhatsAppText(text: string) {
+  return /EVOLUTION_[A-Z0-9_]+|Evolution(?:\s+API)?|instância|instancia|\b(?:open|close|connecting)\b/i.test(text);
+}
+
+export function humanWhatsAppDetail(detail: string | null | undefined, fallback: string) {
+  if (!detail || isTechnicalWhatsAppText(detail)) {
+    return fallback;
+  }
+  return detail;
+}
+
+export function humanWhatsAppError(error: string | null | undefined) {
+  const text = String(error || "").trim();
+  if (!text) {
+    return "Não foi possível enviar esta mensagem.";
+  }
+  const lower = text.toLowerCase();
+  if (lower.includes("paciente sem telefone")) {
+    return text;
+  }
+  if (
+    lower.includes("não configurad") ||
+    lower.includes("nao configurad") ||
+    /EVOLUTION_[A-Z0-9_]+/.test(text) ||
+    lower.includes("variáveis de ambiente") ||
+    lower.includes("variaveis de ambiente")
+  ) {
+    return "O WhatsApp ainda não estava disponível quando esta mensagem foi tentada.";
+  }
+  if (isTechnicalWhatsAppText(text) || lower.includes("inacess") || lower.includes("falha de rede")) {
+    return "Não foi possível enviar pelo WhatsApp.";
+  }
+  return text;
+}

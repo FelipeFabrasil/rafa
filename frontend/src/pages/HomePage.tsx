@@ -9,6 +9,25 @@ function statusTone(status: string) {
   return "info";
 }
 
+function failedCopy(count: number, staleOnly: boolean, whatsappConnected: boolean) {
+  if (staleOnly) {
+    if (count === 1) {
+      return "Uma mensagem antiga não foi enviada antes do WhatsApp ficar pronto. Ela continua no histórico e pode ser tentada de novo em Mensagens.";
+    }
+    return `${count} mensagens antigas não foram enviadas antes do WhatsApp ficar pronto. Elas continuam no histórico e podem ser tentadas de novo em Mensagens.`;
+  }
+  if (!whatsappConnected) {
+    if (count === 1) {
+      return "Uma mensagem ainda não foi enviada. Conecte o WhatsApp e tente de novo em Mensagens. O atendimento não foi bloqueado.";
+    }
+    return `${count} mensagens ainda não foram enviadas. Conecte o WhatsApp e tente de novo em Mensagens. O atendimento não foi bloqueado.`;
+  }
+  if (count === 1) {
+    return "Uma mensagem não foi enviada. Você pode tentar de novo em Mensagens. O atendimento não foi bloqueado.";
+  }
+  return `${count} mensagens não foram enviadas. Você pode tentar de novo em Mensagens. O atendimento não foi bloqueado.`;
+}
+
 export default function HomePage() {
   const [data, setData] = useState<Dashboard | null>(null);
   const [erro, setErro] = useState("");
@@ -18,7 +37,7 @@ export default function HomePage() {
       .then(setData)
       .catch((error: Error) =>
         setErro(
-          /EVOLUTION_[A-Z0-9_]+/.test(error.message)
+          /EVOLUTION_[A-Z0-9_]+|Evolution/i.test(error.message)
             ? "Não foi possível carregar o resumo."
             : error.message,
         ),
@@ -29,6 +48,10 @@ export default function HomePage() {
   if (!data) return <p className="muted">Carregando resumo…</p>;
 
   const pendingFees = [...data.overdueFees, ...data.soonFees].slice(0, 6);
+  const currentFailed = data.currentFailedMessages ?? data.failedMessages;
+  const staleFailed = data.staleFailedMessages ?? 0;
+  const showCurrentFailures = currentFailed > 0;
+  const showStaleFailures = !showCurrentFailures && staleFailed > 0;
 
   return (
     <div>
@@ -45,10 +68,10 @@ export default function HomePage() {
 
       {!data.evolution.configured ? (
         <section className="card" style={{ marginBottom: 16 }}>
-          <p style={{ margin: 0, fontWeight: 700 }}>Evolution API ainda não configurada</p>
+          <p style={{ margin: 0, fontWeight: 700 }}>WhatsApp ainda não está pronto</p>
           <p className="muted">
             Agenda, prontuário e financeiro seguem funcionando. As mensagens automáticas ficam registradas
-            como falha até o envio estar configurado.
+            como falha até o WhatsApp estar disponível para envio.
           </p>
         </section>
       ) : null}
@@ -122,14 +145,18 @@ export default function HomePage() {
         </section>
       </div>
 
-      {data.failedMessages > 0 ? (
+      {showCurrentFailures || showStaleFailures ? (
         <section className="card" style={{ marginTop: 16 }}>
           <div className="section-head">
-            <h2>Mensagens com falha</h2>
-            <Link to="/mensagens">Ver histórico</Link>
+            <h2>{showStaleFailures ? "Mensagens antigas" : "Mensagens não enviadas"}</h2>
+            <Link to="/mensagens">{showStaleFailures ? "Abrir Mensagens" : "Ver histórico"}</Link>
           </div>
           <p className="muted">
-            {data.failedMessages} envio(s) recente(s) não concluído(s). O atendimento não foi bloqueado.
+            {failedCopy(
+              showStaleFailures ? staleFailed : currentFailed,
+              showStaleFailures,
+              Boolean(data.whatsappConnected),
+            )}
           </p>
         </section>
       ) : null}
