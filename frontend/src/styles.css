@@ -386,10 +386,65 @@ ol {
   font-size: 0.92rem;
 }
 
-.field span {
+.field span,
+.field > label {
   display: block;
   margin-bottom: 6px;
   font-weight: 700;
+}
+
+.password-wrap {
+  position: relative;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.password-toggle:hover,
+.password-toggle:focus-visible {
+  color: var(--sage-dark);
+}
+
+.password-toggle:focus-visible {
+  outline: 2px solid rgba(61, 154, 146, 0.28);
+}
+
+.login-forgot {
+  justify-self: end;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  color: var(--sage-dark);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.login-forgot:focus-visible {
+  outline: 2px solid rgba(61, 154, 146, 0.28);
+  outline-offset: 2px;
+}
+
+.login-card .notice p {
+  margin: 0;
+}
+
+.login-card .notice p + p {
+  margin-top: 8px;
 }
 
 .field input,
@@ -409,6 +464,10 @@ ol {
 .field textarea:focus {
   outline: 2px solid rgba(61, 154, 146, 0.28);
   border-color: var(--sage);
+}
+
+.field .password-wrap input {
+  padding-right: 48px;
 }
 
 .stack {
