@@ -3,6 +3,19 @@ import { Link } from "react-router-dom";
 import { api, Dashboard } from "../api";
 import { appointmentStatusLabel, formatDateBR, formatMoney, greetingBR, personKindText, weekdayLongBR } from "../format";
 
+function firstName(nome: string) {
+  const clean = nome.trim();
+  return clean.split(/\s+/)[0] || clean;
+}
+
+function greetingName(nome: string) {
+  const clean = nome.trim();
+  if (typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches && clean.length > 18) {
+    return firstName(clean);
+  }
+  return clean;
+}
+
 function statusTone(status: string) {
   if (status === "realizado") return "ok";
   if (status === "cancelado" || status === "faltou") return "ruim";
@@ -28,9 +41,18 @@ function failedCopy(count: number, staleOnly: boolean, whatsappConnected: boolea
   return `${count} mensagens não foram enviadas. Você pode tentar de novo em Mensagens. O atendimento não foi bloqueado.`;
 }
 
-export default function HomePage() {
+export default function HomePage({ nome }: { nome: string }) {
   const [data, setData] = useState<Dashboard | null>(null);
   const [erro, setErro] = useState("");
+  const [nomeSaudacao, setNomeSaudacao] = useState(() => greetingName(nome));
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 640px)");
+    const atualizar = () => setNomeSaudacao(greetingName(nome));
+    atualizar();
+    media.addEventListener("change", atualizar);
+    return () => media.removeEventListener("change", atualizar);
+  }, [nome]);
 
   useEffect(() => {
     api<Dashboard>("/api/dashboard")
@@ -58,7 +80,9 @@ export default function HomePage() {
       <div className="page-header">
         <div>
           <p className="eyebrow">Studio Movimente</p>
-          <h1>{greetingBR()}, equipe</h1>
+          <h1>
+            {greetingBR()}, {nomeSaudacao}
+          </h1>
           <p className="lead muted">
             {weekdayLongBR(data.today)}, {formatDateBR(data.today)}. Agenda, mensalidades e avisos de
             WhatsApp reunidos para o atendimento de hoje.

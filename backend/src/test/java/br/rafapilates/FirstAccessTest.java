@@ -120,7 +120,8 @@ class FirstAccessTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"usuario\":\"equipe\",\"senha\":\"rafa123\"}"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.usuario").value("equipe"));
+        .andExpect(jsonPath("$.usuario").value("equipe"))
+        .andExpect(jsonPath("$.nome").value("equipe"));
 
     MvcResult maintenance =
         mvc.perform(
@@ -133,9 +134,13 @@ class FirstAccessTest {
                             + MAINT_PASSWORD
                             + "\"}"))
             .andExpect(status().isOk())
+            .andExpect(jsonPath("$.nome").value("Felipe Fabrasil"))
             .andReturn();
     Cookie maintenanceSession = maintenance.getResponse().getCookie("rafa_session");
     assertThat(maintenanceSession).isNotNull();
+    mvc.perform(get("/api/auth/me").cookie(maintenanceSession))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.nome").value("Felipe Fabrasil"));
     mvc.perform(get("/api/dashboard").cookie(maintenanceSession)).andExpect(status().isOk());
   }
 }

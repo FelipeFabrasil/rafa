@@ -10,7 +10,7 @@ public class RafaProperties {
   private String firstAccessCode = "";
   private String maintenanceUser = "";
   private String maintenancePassword = "";
-  private String maintenanceName = "Manutenção";
+  private String maintenanceName = "Felipe Fabrasil";
   private String sessionSecret = "rafa-dev-session";
   private int reminderDays = 3;
   private boolean remindersEnabled = true;
@@ -66,7 +66,7 @@ public class RafaProperties {
   }
 
   public String getMaintenanceName() {
-    return maintenanceName == null || maintenanceName.isBlank() ? "Manutenção" : maintenanceName;
+    return maintenanceName == null || maintenanceName.isBlank() ? "Felipe Fabrasil" : maintenanceName.trim();
   }
 
   public void setMaintenanceName(String maintenanceName) {
