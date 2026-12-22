@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Service;
@@ -300,8 +301,25 @@ public class StudioService {
             .filter(fee -> !"pago".equals(fee.get("status")))
             .mapToInt(fee -> (Integer) fee.get("amountCents"))
             .sum();
+    List<Map<String, Object>> recentMessages = listMessages();
     List<Map<String, Object>> failed =
-        listMessages().stream().filter(item -> "falhou".equals(item.get("status"))).toList();
+        recentMessages.stream().filter(item -> "falhou".equals(item.get("status"))).toList();
+    boolean whatsappConnected = evolution.status().configured() && evolution.connectionState(false).connected();
+    Long latestSuccessId =
+        recentMessages.stream()
+            .filter(item -> "enviado".equals(item.get("status")))
+            .map(item -> ((Number) item.get("id")).longValue())
+            .max(Long::compareTo)
+            .orElse(null);
+    int staleFailed = 0;
+    int currentFailed = 0;
+    for (Map<String, Object> item : failed) {
+      if (isStaleMessageFailure(item, whatsappConnected, latestSuccessId)) {
+        staleFailed += 1;
+      } else {
+        currentFailed += 1;
+      }
+    }
 
     Map<String, Object> view = new LinkedHashMap<>();
     view.put("today", today);
@@ -311,8 +329,57 @@ public class StudioService {
     view.put("overdueFees", overdue);
     view.put("soonFees", soon);
     view.put("failedMessages", failed.size());
+    view.put("currentFailedMessages", currentFailed);
+    view.put("staleFailedMessages", staleFailed);
+    view.put("whatsappConnected", whatsappConnected);
     view.put("evolution", evolutionStatus());
     return view;
+  }
+
+  static boolean looksLikePreConnectionFailure(String error) {
+    if (error == null || error.isBlank()) {
+      return false;
+    }
+    String normalized = error.toLowerCase(Locale.ROOT);
+    return normalized.contains("não configurad")
+        || normalized.contains("nao configurad")
+        || normalized.contains("evolution_base_url")
+        || normalized.contains("evolution_api_key")
+        || normalized.contains("evolution_instance")
+        || normalized.contains("variáveis de ambiente")
+        || normalized.contains("variaveis de ambiente");
+  }
+
+  static boolean looksLikeUnavailableWhatsApp(String error) {
+    if (looksLikePreConnectionFailure(error)) {
+      return true;
+    }
+    if (error == null || error.isBlank()) {
+      return false;
+    }
+    String normalized = error.toLowerCase(Locale.ROOT);
+    return normalized.contains("evolution")
+        || normalized.contains("instância")
+        || normalized.contains("instancia")
+        || normalized.contains("inacessível")
+        || normalized.contains("inacessivel")
+        || normalized.contains("whatsapp não")
+        || normalized.contains("whatsapp nao")
+        || normalized.contains("não conect")
+        || normalized.contains("nao conect");
+  }
+
+  private static boolean isStaleMessageFailure(
+      Map<String, Object> item, boolean whatsappConnected, Long latestSuccessId) {
+    String error = item.get("error") == null ? "" : String.valueOf(item.get("error"));
+    if (looksLikePreConnectionFailure(error)) {
+      return true;
+    }
+    if (!whatsappConnected || latestSuccessId == null || item.get("id") == null) {
+      return false;
+    }
+    long id = ((Number) item.get("id")).longValue();
+    return id < latestSuccessId && looksLikeUnavailableWhatsApp(error);
   }
 
   @Transactional

@@ -114,5 +114,8 @@ export type Dashboard = {
   overdueFees: Fee[];
   soonFees: Fee[];
   failedMessages: number;
+  currentFailedMessages?: number;
+  staleFailedMessages?: number;
+  whatsappConnected?: boolean;
   evolution: EvolutionStatus;
 };

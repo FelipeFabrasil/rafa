@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { api, EvolutionStatus, MessageLog, WhatsAppQr, WhatsAppStatus } from "../api";
-import { messageKindLabel } from "../format";
+import { api, MessageLog, WhatsAppQr, WhatsAppStatus } from "../api";
+import { humanWhatsAppDetail, humanWhatsAppError, messageKindLabel } from "../format";
 
 const STATUS_POLL_MS = 4000;
 const CODE_TTL_MS = 60_000;
@@ -22,17 +22,6 @@ function formatCountdown(msLeft: number) {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
-function hidesEnvVarNames(text: string) {
-  return /EVOLUTION_[A-Z0-9_]+/.test(text);
-}
-
-function humanWhatsAppDetail(detail: string | null | undefined, fallback: string) {
-  if (!detail || hidesEnvVarNames(detail)) {
-    return fallback;
-  }
-  return detail;
-}
-
 function formatConnectedPhone(phone: string | null) {
   const digits = String(phone || "").replace(/\D/g, "");
   if (!digits) return null;
@@ -52,7 +41,6 @@ function formatConnectedPhone(phone: string | null) {
 }
 
 export default function MessagesPage() {
-  const [status, setStatus] = useState<EvolutionStatus | null>(null);
   const [whatsapp, setWhatsapp] = useState<WhatsAppStatus | null>(null);
   const [qr, setQr] = useState<WhatsAppQr | null>(null);
   const [pairing, setPairing] = useState<WhatsAppQr | null>(null);
@@ -67,12 +55,10 @@ export default function MessagesPage() {
   const qrRequestedRef = useRef(false);
 
   const loadHistory = useCallback(async () => {
-    const [evolution, history, connection] = await Promise.all([
-      api<EvolutionStatus>("/api/evolution/status"),
+    const [history, connection] = await Promise.all([
       api<MessageLog[]>("/api/messages"),
       api<WhatsAppStatus>("/api/whatsapp/status"),
     ]);
-    setStatus(evolution);
     setMessages(history);
     setWhatsapp(connection);
     if (connection.connected) {
@@ -109,7 +95,9 @@ export default function MessagesPage() {
         }
       })
       .catch((error: Error) => {
-        if (!cancelled) setErro(error.message);
+        if (!cancelled) {
+          setErro(humanWhatsAppDetail(error.message, "Não foi possível carregar o QR do WhatsApp."));
+        }
       });
     return () => {
       cancelled = true;
@@ -136,7 +124,7 @@ export default function MessagesPage() {
           }
         })
         .catch(() => {
-          // A Evolution pode oscilar durante o pareamento; o próximo ciclo tenta de novo.
+          // A conexão pode oscilar durante o pareamento; o próximo ciclo tenta de novo.
         });
     }, STATUS_POLL_MS);
     return () => {
@@ -275,7 +263,10 @@ export default function MessagesPage() {
         <div>
           <p className="eyebrow">WhatsApp</p>
           <h1>Mensagens</h1>
-          <p className="lead muted">Confirmações de horário, lembretes 24 horas antes da aula e lembretes de mensalidade enviados pela Evolution API.</p>
+          <p className="lead muted">
+            Confirmações de horário, lembretes 24 horas antes da aula e lembretes de mensalidade enviados
+            pelo WhatsApp do estúdio.
+          </p>
         </div>
       </div>
       {aviso ? <p className="notice aviso">{aviso}</p> : null}
@@ -286,17 +277,11 @@ export default function MessagesPage() {
           <h2>Conectar WhatsApp</h2>
           <span className={`badge ${connected ? "ok" : "ruim"}`}>{connected ? "Conectado" : "Desconectado"}</span>
         </div>
-        {whatsapp?.instance ? (
-          <p className="muted">
-            Instância <strong>{whatsapp.instance}</strong>
-            {whatsapp.state ? ` · ${whatsapp.state}` : ""}
-          </p>
-        ) : null}
         {!configured ? (
           <p className="muted">
             {humanWhatsAppDetail(
               whatsapp?.detail,
-              "Evolution API não configurada. O restante do sistema continua funcionando.",
+              "O WhatsApp ainda não está pronto para envio. O restante do sistema continua funcionando.",
             )}
           </p>
         ) : null}
@@ -375,22 +360,24 @@ export default function MessagesPage() {
 
       <div className="messages-layout">
         <section className="card">
-          <h2>Evolution API</h2>
-          {status?.configured ? (
+          <h2>WhatsApp</h2>
+          {configured ? (
             <>
-              <span className="badge ok">Envio disponível</span>
-              {status.instance ? (
-                <p className="muted">
-                  Configurada para a instância <strong>{status.instance}</strong>.
-                </p>
-              ) : null}
+              <span className={`badge ${connected ? "ok" : "ruim"}`}>
+                {connected ? "Envio disponível" : "Envio indisponível"}
+              </span>
+              <p className="muted">
+                {connected
+                  ? "Os avisos de agenda e de mensalidade podem ser enviados pelo WhatsApp do estúdio."
+                  : "Conecte o WhatsApp acima para os avisos saírem. O restante do sistema continua funcionando e cada tentativa fica registrada abaixo."}
+              </p>
             </>
           ) : (
             <div>
               <span className="badge ruim">Envio indisponível</span>
               <p className="muted">
-                O envio ainda não está configurado. O restante do sistema continua funcionando e cada
-                tentativa fica registrada abaixo.
+                O WhatsApp ainda não está pronto para envio. O restante do sistema continua funcionando e
+                cada tentativa fica registrada abaixo.
               </p>
             </div>
           )}
@@ -419,11 +406,7 @@ export default function MessagesPage() {
                     <span className="muted">{message.patientName ?? "Paciente"}</span>
                   </div>
                   <p>{message.body}</p>
-                  {message.error ? (
-                    <p className="message-error">
-                      {humanWhatsAppDetail(message.error, "Não foi possível enviar esta mensagem.")}
-                    </p>
-                  ) : null}
+                  {message.error ? <p className="message-error">{humanWhatsAppError(message.error)}</p> : null}
                   {message.status === "falhou" ? (
                     <button className="btn-ghost" type="button" onClick={() => retry(message.id)}>
                       Tentar de novo

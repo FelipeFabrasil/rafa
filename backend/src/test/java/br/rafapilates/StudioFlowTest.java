@@ -37,7 +37,8 @@ class StudioFlowTest {
 
     mvc.perform(get("/api/dashboard").cookie(session))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.evolution.configured").value(false));
+        .andExpect(jsonPath("$.evolution.configured").value(false))
+        .andExpect(jsonPath("$.whatsappConnected").value(false));
 
     JsonNode fees = read(mvc.perform(get("/api/fees").cookie(session)).andExpect(status().isOk()).andReturn());
     assertThat(fees.findValuesAsText("viewStatus")).contains("pago", "vence_em_breve", "atrasado", "pendente");
@@ -97,6 +98,12 @@ class StudioFlowTest {
         .andExpect(jsonPath("$.failed").value(org.hamcrest.Matchers.greaterThan(0)));
 
     assertThat(messages.findAll().stream().anyMatch(item -> "falhou".equals(item.getStatus()))).isTrue();
+
+    mvc.perform(get("/api/dashboard").cookie(session))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.failedMessages").value(org.hamcrest.Matchers.greaterThan(0)))
+        .andExpect(jsonPath("$.staleFailedMessages").value(org.hamcrest.Matchers.greaterThan(0)))
+        .andExpect(jsonPath("$.currentFailedMessages").value(0));
   }
 
   @Test
