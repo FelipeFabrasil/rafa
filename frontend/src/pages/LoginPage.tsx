@@ -19,7 +19,7 @@ export default function LoginPage({ onLogin }: { onLogin: (user: string) => void
         }),
       });
       onLogin(data.usuario);
-      navigate("/");
+      navigate("/", { replace: true });
     } catch (error) {
       setErro(error instanceof ApiError ? error.message : "Usuário ou senha inválidos.");
     }

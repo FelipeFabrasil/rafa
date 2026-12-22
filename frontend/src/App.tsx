@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Navigate, NavLink, Route, Routes, useNavigate } from "react-router-dom";
 import { api } from "./api";
+import BackButton, { useAppHistory } from "./BackButton";
 import { BrandLockup } from "./BrandMark";
 import AgendaPage from "./pages/AgendaPage";
 import FinancePage from "./pages/FinancePage";
@@ -25,6 +26,7 @@ export default function App() {
   const [user, setUser] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const navigate = useNavigate();
+  useAppHistory();
 
   useEffect(() => {
     api<{ usuario: string }>("/api/auth/me")
@@ -72,6 +74,7 @@ export default function App() {
                 </form>
               </aside>
               <main className="main">
+                <BackButton />
                 <Routes>
                   <Route path="/" element={<HomePage />} />
                   <Route path="/agenda" element={<AgendaPage />} />
