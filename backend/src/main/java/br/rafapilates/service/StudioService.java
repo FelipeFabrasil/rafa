@@ -64,6 +64,7 @@ public class StudioService {
   private final StudioClock clock;
   private final RafaProperties properties;
   private final PilatesSheetPdf pilatesSheetPdf;
+  private final PatientRecordPdf patientRecordPdf;
 
   public StudioService(
       PatientRepository patients,
@@ -76,7 +77,8 @@ public class StudioService {
       EvolutionClient evolution,
       StudioClock clock,
       RafaProperties properties,
-      PilatesSheetPdf pilatesSheetPdf) {
+      PilatesSheetPdf pilatesSheetPdf,
+      PatientRecordPdf patientRecordPdf) {
     this.patients = patients;
     this.notes = notes;
     this.pilatesEvolutions = pilatesEvolutions;
@@ -88,6 +90,7 @@ public class StudioService {
     this.clock = clock;
     this.properties = properties;
     this.pilatesSheetPdf = pilatesSheetPdf;
+    this.patientRecordPdf = patientRecordPdf;
   }
 
   public List<Map<String, Object>> listPatients(boolean includeInactive) {
@@ -225,6 +228,28 @@ public class StudioService {
       slug = "aluno";
     }
     return "ficha-evolucao-pilates-" + slug + ".pdf";
+  }
+
+  public byte[] patientRecordPdf(long patientId) {
+    Patient patient = requirePatient(patientId);
+    requirePacienteRecord(patient);
+    return patientRecordPdf.render(
+        patient.getName(), notes.findByPatientIdOrderByRecordedAtDescIdDesc(patientId));
+  }
+
+  public String patientRecordFilename(long patientId) {
+    Patient patient = requirePatient(patientId);
+    requirePacienteRecord(patient);
+    String slug =
+        Normalizer.normalize(patient.getName(), Normalizer.Form.NFD)
+            .replaceAll("\\p{M}+", "")
+            .toLowerCase(Locale.ROOT)
+            .replaceAll("[^a-z0-9]+", "-")
+            .replaceAll("(^-|-$)", "");
+    if (slug.isBlank()) {
+      slug = "paciente";
+    }
+    return "prontuario-" + slug + ".pdf";
   }
 
   public List<Map<String, Object>> listAppointments(String from, String to) {

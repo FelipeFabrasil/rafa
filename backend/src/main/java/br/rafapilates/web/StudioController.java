@@ -138,6 +138,17 @@ public class StudioController {
         .body(pdf);
   }
 
+  @GetMapping("/patients/{id}/prontuario.pdf")
+  public ResponseEntity<byte[]> patientRecord(@PathVariable long id) {
+    byte[] pdf = studio.patientRecordPdf(id);
+    ContentDisposition disposition =
+        ContentDisposition.attachment().filename(studio.patientRecordFilename(id)).build();
+    return ResponseEntity.ok()
+        .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+        .contentType(MediaType.APPLICATION_PDF)
+        .body(pdf);
+  }
+
   @GetMapping("/appointments")
   public List<Map<String, Object>> appointments(
       @RequestParam(required = false) String from, @RequestParam(required = false) String to) {
