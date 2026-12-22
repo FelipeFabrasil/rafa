@@ -84,6 +84,28 @@ export type EvolutionStatus = {
   instanceDefined: boolean;
 };
 
+export type WhatsAppStatus = {
+  configured: boolean;
+  reachable: boolean;
+  connected: boolean;
+  status: string;
+  state: string | null;
+  instance: string | null;
+  detail: string | null;
+  phone: string | null;
+};
+
+export type WhatsAppQr = {
+  configured: boolean;
+  connected: boolean;
+  status: string;
+  state: string | null;
+  instance: string | null;
+  qrBase64: string | null;
+  pairingCode: string | null;
+  detail: string | null;
+};
+
 export type Dashboard = {
   today: string;
   activePatients: number;

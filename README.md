@@ -57,6 +57,8 @@ EVOLUTION_INSTANCE=nome-da-instancia
 
 Nenhuma chave fica no código. O envio usa `POST {EVOLUTION_BASE_URL}/message/sendText/{EVOLUTION_INSTANCE}` com o cabeçalho `apikey`.
 
+Na tela **Mensagens**, a equipe conecta o WhatsApp da instância `EVOLUTION_INSTANCE`: status, QR, código por número e desconectar. A API autenticada fica em `/api/whatsapp/status`, `/api/whatsapp/qr`, `/api/whatsapp/pairing-code` e `/api/whatsapp/disconnect`. Essas rotas só operam a instância do ambiente e não devolvem a chave.
+
 Os lembretes de mensalidade rodam ao iniciar o servidor, a cada 15 minutos, e também pelo botão em **Mensagens**.
 
 ### Mock local, sem credenciais reais

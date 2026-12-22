@@ -599,6 +599,66 @@ table td:first-child {
   background: #fff;
 }
 
+.whatsapp-connect {
+  margin-bottom: 16px;
+}
+
+.whatsapp-pair {
+  display: grid;
+  gap: 22px;
+  margin-top: 16px;
+}
+
+.whatsapp-steps {
+  margin: 0 0 14px;
+  padding-left: 18px;
+  color: var(--muted);
+  display: grid;
+  gap: 6px;
+}
+
+.whatsapp-qr-frame {
+  width: min(240px, 100%);
+  min-height: 240px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.whatsapp-qr-frame img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.whatsapp-phone,
+.whatsapp-code-value {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.6rem;
+  margin: 0;
+}
+
+.whatsapp-code-value.is-expired {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.whatsapp-connect h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+@media (min-width: 900px) {
+  .whatsapp-pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
 .loading {
   padding: 40px 20px;
   color: var(--muted);
