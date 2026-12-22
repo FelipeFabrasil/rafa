@@ -25,6 +25,8 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   return data as T;
 }
 
+export type PersonKind = "paciente" | "aluno";
+
 export type Patient = {
   id: number;
   name: string;
@@ -33,7 +35,9 @@ export type Patient = {
   birthDate: string | null;
   anamnesis: string | null;
   status: "ativo" | "inativo";
+  kind: PersonKind | null;
   notesCount?: number;
+  pilatesEvolutionsCount?: number;
 };
 
 export type EvolutionNote = {
@@ -45,10 +49,21 @@ export type EvolutionNote = {
   painLevel: number | null;
 };
 
+export type PilatesEvolution = {
+  id: number;
+  patientId: number;
+  sessionDate: string;
+  entrada: string[];
+  saida: string | null;
+  therapistSignature: string;
+  createdAt: string;
+};
+
 export type Appointment = {
   id: number;
   patientId: number;
   patientName: string;
+  patientKind?: PersonKind | null;
   startsAt: string;
   durationMin: number;
   kind: string;
@@ -59,6 +74,7 @@ export type Appointment = {
 export type Fee = {
   id: number;
   patientName: string;
+  patientKind?: PersonKind | null;
   competence: string;
   amountCents: number;
   dueDate: string;
@@ -70,6 +86,7 @@ export type MessageLog = {
   id: number;
   kind: string;
   patientName: string | null;
+  patientKind?: PersonKind | null;
   body: string;
   status: string;
   error: string | null;

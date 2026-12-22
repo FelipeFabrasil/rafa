@@ -29,6 +29,9 @@ public class Patient {
   @Column(nullable = false)
   private String status = "ativo";
 
+  /** paciente (fisioterapia) ou aluno (pilates). Nulo nos cadastros antigos até a equipe escolher. */
+  private String kind;
+
   @Column(nullable = false)
   private String createdAt;
 
@@ -82,6 +85,14 @@ public class Patient {
 
   public void setStatus(String status) {
     this.status = status;
+  }
+
+  public String getKind() {
+    return kind;
+  }
+
+  public void setKind(String kind) {
+    this.kind = kind;
   }
 
   public String getCreatedAt() {

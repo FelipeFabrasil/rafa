@@ -16,7 +16,7 @@ import RecordsPage from "./pages/RecordsPage";
 const links = [
   { href: "/", label: "Início" },
   { href: "/agenda", label: "Agenda" },
-  { href: "/pacientes", label: "Pacientes" },
+  { href: "/pacientes", label: "Cadastro" },
   { href: "/prontuario", label: "Prontuário" },
   { href: "/financeiro", label: "Financeiro" },
   { href: "/mensagens", label: "Mensagens" },

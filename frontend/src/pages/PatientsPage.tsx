@@ -1,11 +1,12 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, Patient } from "../api";
-import { formatPhoneBR, patientStatusLabel } from "../format";
+import { formatPhoneBR, patientStatusLabel, personKindText } from "../format";
 
 export default function PatientsPage() {
   const navigate = useNavigate();
   const [patients, setPatients] = useState<Patient[]>([]);
+  const [filtro, setFiltro] = useState("todos");
   const [erro, setErro] = useState("");
 
   async function load() {
@@ -15,6 +16,11 @@ export default function PatientsPage() {
   useEffect(() => {
     load().catch((error: Error) => setErro(error.message));
   }, []);
+
+  const visible = useMemo(
+    () => patients.filter((patient) => (filtro === "todos" ? true : (patient.kind ?? "sem") === filtro)),
+    [patients, filtro],
+  );
 
   async function createPatient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,6 +34,7 @@ export default function PatientsPage() {
           email: String(form.get("email") ?? ""),
           birthDate: String(form.get("birthDate") ?? ""),
           anamnesis: String(form.get("anamnesis") ?? ""),
+          kind: String(form.get("kind") ?? ""),
           mensalidade: String(form.get("mensalidade") ?? "320"),
           vencimento: String(form.get("vencimento") ?? "10"),
         }),
@@ -43,19 +50,38 @@ export default function PatientsPage() {
       <div className="page-header">
         <div>
           <p className="eyebrow">Cadastro</p>
-          <h1>Pacientes</h1>
-          <p className="lead muted">Cadastro usado pela agenda, pelo prontuário e pelas mensalidades.</p>
+          <h1>Pacientes e alunos</h1>
+          <p className="lead muted">
+            Paciente é fisioterapia. Aluno é Pilates. A agenda da Rafa mostra os dois.
+          </p>
         </div>
       </div>
       {erro ? <p className="notice erro">{erro}</p> : null}
+      <div className="toolbar">
+        {[
+          { id: "todos", label: "Todos" },
+          { id: "paciente", label: "Pacientes" },
+          { id: "aluno", label: "Alunos" },
+          { id: "sem", label: "Sem tipo" },
+        ].map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`chip ${filtro === item.id ? "active" : ""}`}
+            onClick={() => setFiltro(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
       <div className="patients-layout">
         <section className="card">
           <div className="section-head">
-            <h2>Alunos</h2>
-            <span className="muted">{patients.length} cadastro(s)</span>
+            <h2>Cadastros</h2>
+            <span className="muted">{visible.length} cadastro(s)</span>
           </div>
           <ul>
-            {patients.map((patient) => (
+            {visible.map((patient) => (
               <li key={patient.id} className="person-row">
                 <div>
                   <Link to={`/pacientes/${patient.id}`}>
@@ -66,18 +92,33 @@ export default function PatientsPage() {
                   </p>
                 </div>
                 <div className="row">
+                  <span className={`badge ${patient.kind === "paciente" ? "alerta" : patient.kind === "aluno" ? "info" : "neutro"}`}>
+                    {personKindText(patient.kind)}
+                  </span>
                   <span className={`badge ${patient.status === "ativo" ? "ok" : "neutro"}`}>
                     {patientStatusLabel[patient.status] ?? patient.status}
                   </span>
-                  <Link to={`/prontuario/${patient.id}`}>Prontuário</Link>
+                  <Link to={`/prontuario/${patient.id}`}>
+                    {patient.kind === "aluno" ? "Evolução" : "Prontuário"}
+                  </Link>
                 </div>
               </li>
             ))}
           </ul>
         </section>
         <section className="card">
-          <h2>Novo paciente</h2>
+          <h2>Novo cadastro</h2>
           <form className="stack" onSubmit={createPatient}>
+            <label className="field">
+              <span>Tipo</span>
+              <select name="kind" required defaultValue="">
+                <option value="" disabled>
+                  Escolha paciente ou aluno
+                </option>
+                <option value="paciente">Paciente (fisioterapia)</option>
+                <option value="aluno">Aluno (pilates)</option>
+              </select>
+            </label>
             <label className="field">
               <span>Nome</span>
               <input name="name" required />

@@ -6,19 +6,25 @@ import br.rafapilates.domain.EvolutionNote;
 import br.rafapilates.domain.MessageLog;
 import br.rafapilates.domain.MonthlyFee;
 import br.rafapilates.domain.Patient;
+import br.rafapilates.domain.PersonKinds;
+import br.rafapilates.domain.PilatesEvolution;
 import br.rafapilates.repo.AppointmentRepository;
 import br.rafapilates.repo.EvolutionNoteRepository;
 import br.rafapilates.repo.MessageLogRepository;
 import br.rafapilates.repo.MonthlyFeeRepository;
 import br.rafapilates.repo.PatientRepository;
+import br.rafapilates.repo.PilatesEvolutionRepository;
 import br.rafapilates.web.ApiException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,9 +33,28 @@ public class StudioService {
   private static final Set<String> KINDS = Set.of("individual", "dupla", "grupo");
   private static final Set<String> APPOINTMENT_STATUSES =
       Set.of("agendado", "realizado", "cancelado", "faltou");
+  static final List<String> PILATES_ENTRADA =
+      List.of(
+          "CADILAC",
+          "REFORMER",
+          "CHAIR",
+          "BARREL",
+          "SOLO",
+          "OUTROS_APARELHO",
+          "ALONG",
+          "FORT",
+          "MMSS",
+          "MMII",
+          "MOBILIZACAO",
+          "CADEIA_ANT",
+          "CADEIA_POST",
+          "GLUTEO",
+          "ABDOMEN",
+          "OUTROS_EXERCICIO");
 
   private final PatientRepository patients;
   private final EvolutionNoteRepository notes;
+  private final PilatesEvolutionRepository pilatesEvolutions;
   private final AppointmentRepository appointments;
   private final MonthlyFeeRepository fees;
   private final MessageLogRepository messages;
@@ -41,6 +66,7 @@ public class StudioService {
   public StudioService(
       PatientRepository patients,
       EvolutionNoteRepository notes,
+      PilatesEvolutionRepository pilatesEvolutions,
       AppointmentRepository appointments,
       MonthlyFeeRepository fees,
       MessageLogRepository messages,
@@ -50,6 +76,7 @@ public class StudioService {
       RafaProperties properties) {
     this.patients = patients;
     this.notes = notes;
+    this.pilatesEvolutions = pilatesEvolutions;
     this.appointments = appointments;
     this.fees = fees;
     this.messages = messages;
@@ -69,6 +96,7 @@ public class StudioService {
     Patient patient = requirePatient(id);
     Map<String, Object> view = patientView(patient);
     view.put("notesCount", notes.countByPatientId(id));
+    view.put("pilatesEvolutionsCount", pilatesEvolutions.countByPatientId(id));
     return view;
   }
 
@@ -79,6 +107,7 @@ public class StudioService {
     if (name.isBlank() || phone.isBlank()) {
       throw new ApiException(400, "Informe nome e telefone");
     }
+    String kind = parsePersonKind(text(body, "kind"), true);
     Patient patient = new Patient();
     patient.setName(name);
     patient.setPhone(phone);
@@ -86,6 +115,7 @@ public class StudioService {
     patient.setBirthDate(blankToNull(text(body, "birthDate")));
     patient.setAnamnesis(blankToNull(text(body, "anamnesis")));
     patient.setStatus("ativo");
+    patient.setKind(kind);
     patient.setCreatedAt(clock.nowLocalDateTime());
     patients.save(patient);
 
@@ -105,18 +135,23 @@ public class StudioService {
     patient.setBirthDate(blankToNull(text(body, "birthDate")));
     patient.setAnamnesis(blankToNull(text(body, "anamnesis")));
     patient.setStatus("inativo".equals(text(body, "status")) ? "inativo" : "ativo");
+    if (body.containsKey("kind") && !text(body, "kind").isBlank()) {
+      patient.setKind(parsePersonKind(text(body, "kind"), true));
+    }
     patients.save(patient);
     return patientView(patient);
   }
 
   public List<Map<String, Object>> listNotes(long patientId) {
-    requirePatient(patientId);
+    Patient patient = requirePatient(patientId);
+    requirePacienteRecord(patient);
     return notes.findByPatientIdOrderByRecordedAtDescIdDesc(patientId).stream().map(this::noteView).toList();
   }
 
   @Transactional
   public Map<String, Object> addNote(long patientId, Map<String, Object> body) {
-    requirePatient(patientId);
+    Patient patient = requirePatient(patientId);
+    requirePacienteRecord(patient);
     String content = text(body, "content");
     if (content.isBlank()) {
       throw new ApiException(400, "Descreva a evolução");
@@ -135,6 +170,37 @@ public class StudioService {
     return noteView(note);
   }
 
+  public List<Map<String, Object>> listPilatesEvolutions(long patientId) {
+    Patient patient = requirePatient(patientId);
+    requireAlunoRecord(patient);
+    return pilatesEvolutions.findByPatientIdOrderBySessionDateDescIdDesc(patientId).stream()
+        .map(this::pilatesEvolutionView)
+        .toList();
+  }
+
+  @Transactional
+  public Map<String, Object> addPilatesEvolution(long patientId, Map<String, Object> body) {
+    Patient patient = requirePatient(patientId);
+    requireAlunoRecord(patient);
+    String sessionDate = text(body, "sessionDate");
+    if (sessionDate.isBlank()) {
+      sessionDate = clock.todayISO();
+    }
+    String signature = text(body, "therapistSignature");
+    if (signature.isBlank()) {
+      throw new ApiException(400, "Informe a assinatura da fisioterapeuta");
+    }
+    PilatesEvolution evolution = new PilatesEvolution();
+    evolution.setPatientId(patientId);
+    evolution.setSessionDate(sessionDate);
+    evolution.setEntrada(normalizeEntrada(body.get("entrada")));
+    evolution.setSaida(blankToNull(text(body, "saida")));
+    evolution.setTherapistSignature(signature);
+    evolution.setCreatedAt(clock.nowLocalDateTime());
+    pilatesEvolutions.save(evolution);
+    return pilatesEvolutionView(evolution);
+  }
+
   public List<Map<String, Object>> listAppointments(String from, String to) {
     return appointments
         .findByStartsAtGreaterThanEqualAndStartsAtLessThanOrderByStartsAtAsc(from, to)
@@ -146,18 +212,21 @@ public class StudioService {
   @Transactional
   public Map<String, Object> createAppointment(Map<String, Object> body) {
     long patientId = (long) number(body.get("patientId"), 0);
-    Patient patient = patients.findById(patientId).orElseThrow(() -> new ApiException(400, "Preencha paciente, data e horário"));
+    Patient patient = patients.findById(patientId).orElseThrow(() -> new ApiException(400, "Preencha cadastro, data e horário"));
     String date = text(body, "date");
     String time = text(body, "time");
     if (date.isBlank() || time.isBlank()) {
-      throw new ApiException(400, "Preencha paciente, data e horário");
+      throw new ApiException(400, "Preencha cadastro, data e horário");
     }
+    String startsAt = date + "T" + normalizeTime(time);
+    int durationMin = (int) number(body.get("durationMin"), 50);
+    assertAgendaFree(patient, startsAt, durationMin, null);
     String now = clock.nowLocalDateTime();
     Appointment appointment = new Appointment();
     appointment.setPatientId(patient.getId());
-    appointment.setStartsAt(date + "T" + time.substring(0, Math.min(5, time.length())));
-    appointment.setDurationMin((int) number(body.get("durationMin"), 50));
-    appointment.setKind(parseKind(text(body, "kind")));
+    appointment.setStartsAt(startsAt);
+    appointment.setDurationMin(durationMin);
+    appointment.setKind(parseKind(text(body, "kind"), patient.getKind()));
     appointment.setStatus("agendado");
     appointment.setNotes(blankToNull(text(body, "notes")));
     appointment.setCreatedAt(now);
@@ -190,18 +259,21 @@ public class StudioService {
     if (date.isBlank() || time.isBlank()) {
       throw new ApiException(400, "Informe a nova data e o horário");
     }
-    appointment.setStartsAt(date + "T" + time.substring(0, Math.min(5, time.length())));
+    String startsAt = date + "T" + normalizeTime(time);
+    Patient booked = requirePatient(appointment.getPatientId());
+    assertAgendaFree(booked, startsAt, appointment.getDurationMin(), appointment.getId());
+    appointment.setStartsAt(startsAt);
     appointment.setStatus("agendado");
     String now = clock.nowLocalDateTime();
     appointment.setUpdatedAt(now);
     appointment.setBookedAt(now);
     appointments.save(appointment);
 
-    Patient patient = requirePatient(appointment.getPatientId());
+    Patient patient = booked;
     MessageService.DispatchResult sent = messageService.notifyAppointment(appointment, patient, true);
     String aviso =
         "enviado".equals(sent.status())
-            ? "Horário remarcado e paciente avisado."
+            ? "Horário remarcado e " + PersonKinds.noun(patient.getKind()) + " avisado."
             : "Horário remarcado, mas a mensagem não foi enviada: "
                 + (sent.error() == null ? "falha desconhecida" : sent.error());
     Map<String, Object> result = new LinkedHashMap<>();
@@ -218,6 +290,10 @@ public class StudioService {
     }
     Appointment appointment =
         appointments.findById(id).orElseThrow(() -> new ApiException(404, "Agendamento não encontrado"));
+    if ("agendado".equals(status)) {
+      Patient booked = requirePatient(appointment.getPatientId());
+      assertAgendaFree(booked, appointment.getStartsAt(), appointment.getDurationMin(), appointment.getId());
+    }
     appointment.setStatus(status);
     appointment.setUpdatedAt(clock.nowLocalDateTime());
     appointments.save(appointment);
@@ -430,7 +506,26 @@ public class StudioService {
   }
 
   private Patient requirePatient(long id) {
-    return patients.findById(id).orElseThrow(() -> new ApiException(404, "Paciente não encontrado"));
+    return patients.findById(id).orElseThrow(() -> new ApiException(404, "Cadastro não encontrado"));
+  }
+
+  private void requirePacienteRecord(Patient patient) {
+    if (PersonKinds.isAluno(patient.getKind())) {
+      throw new ApiException(400, "A evolução clínica é do paciente de fisioterapia. O aluno usa a ficha de evolução diária de Pilates.");
+    }
+  }
+
+  private void requireAlunoRecord(Patient patient) {
+    if (!PersonKinds.isAluno(patient.getKind())) {
+      throw new ApiException(400, "A ficha de evolução diária de Pilates é só para aluno.");
+    }
+  }
+
+  private void assertAgendaFree(Patient person, String startsAt, int durationMin, Long ignoreId) {
+    List<Appointment> occupying = appointments.findByStatus("agendado");
+    Map<Long, Patient> people =
+        patients.findAll().stream().collect(Collectors.toMap(Patient::getId, Function.identity()));
+    AgendaBookingRules.assertCanBook(person, startsAt, durationMin, ignoreId, occupying, people, clock);
   }
 
   private Map<String, Object> patientView(Patient patient) {
@@ -442,7 +537,20 @@ public class StudioService {
     view.put("birthDate", patient.getBirthDate());
     view.put("anamnesis", patient.getAnamnesis());
     view.put("status", patient.getStatus());
+    view.put("kind", patient.getKind());
     view.put("createdAt", patient.getCreatedAt());
+    return view;
+  }
+
+  private Map<String, Object> pilatesEvolutionView(PilatesEvolution evolution) {
+    Map<String, Object> view = new LinkedHashMap<>();
+    view.put("id", evolution.getId());
+    view.put("patientId", evolution.getPatientId());
+    view.put("sessionDate", evolution.getSessionDate());
+    view.put("entrada", splitEntrada(evolution.getEntrada()));
+    view.put("saida", evolution.getSaida());
+    view.put("therapistSignature", evolution.getTherapistSignature());
+    view.put("createdAt", evolution.getCreatedAt());
     return view;
   }
 
@@ -465,6 +573,7 @@ public class StudioService {
     view.put("patientId", appointment.getPatientId());
     view.put("patientName", patient == null ? null : patient.getName());
     view.put("patientPhone", patient == null ? null : patient.getPhone());
+    view.put("patientKind", patient == null ? null : patient.getKind());
     view.put("startsAt", appointment.getStartsAt());
     view.put("durationMin", appointment.getDurationMin());
     view.put("kind", appointment.getKind());
@@ -482,6 +591,7 @@ public class StudioService {
     view.put("patientId", fee.getPatientId());
     view.put("patientName", patient == null ? null : patient.getName());
     view.put("patientPhone", patient == null ? null : patient.getPhone());
+    view.put("patientKind", patient == null ? null : patient.getKind());
     view.put("patientStatus", patient == null ? null : patient.getStatus());
     view.put("competence", fee.getCompetence());
     view.put("amountCents", fee.getAmountCents());
@@ -499,6 +609,7 @@ public class StudioService {
     view.put("kind", log.getKind());
     view.put("patientId", log.getPatientId());
     view.put("patientName", patient == null ? null : patient.getName());
+    view.put("patientKind", patient == null ? null : patient.getKind());
     view.put("appointmentId", log.getAppointmentId());
     view.put("feeId", log.getFeeId());
     view.put("phone", log.getPhone());
@@ -511,8 +622,57 @@ public class StudioService {
     return view;
   }
 
-  private String parseKind(String value) {
+  private String parseKind(String value, String personKind) {
+    if (PersonKinds.isPaciente(personKind)) {
+      return "individual";
+    }
     return KINDS.contains(value) ? value : "individual";
+  }
+
+  private String parsePersonKind(String value, boolean required) {
+    if (PersonKinds.isKnown(value)) {
+      return value;
+    }
+    if (required) {
+      throw new ApiException(400, "Escolha se o cadastro é paciente (fisioterapia) ou aluno (pilates).");
+    }
+    return null;
+  }
+
+  private String normalizeTime(String time) {
+    String trimmed = time.trim();
+    return trimmed.substring(0, Math.min(5, trimmed.length()));
+  }
+
+  private String normalizeEntrada(Object raw) {
+    LinkedHashSet<String> selected = new LinkedHashSet<>();
+    if (raw instanceof List<?> list) {
+      for (Object item : list) {
+        String code = String.valueOf(item).trim().toUpperCase(Locale.ROOT);
+        if (PILATES_ENTRADA.contains(code)) {
+          selected.add(code);
+        }
+      }
+    } else if (raw != null && !String.valueOf(raw).isBlank()) {
+      for (String part : String.valueOf(raw).split(",")) {
+        String code = part.trim().toUpperCase(Locale.ROOT);
+        if (PILATES_ENTRADA.contains(code)) {
+          selected.add(code);
+        }
+      }
+    }
+    return String.join(",", selected);
+  }
+
+  private List<String> splitEntrada(String entrada) {
+    if (entrada == null || entrada.isBlank()) {
+      return List.of();
+    }
+    List<String> items = new ArrayList<>();
+    for (String part : entrada.split(",")) {
+      if (!part.isBlank()) items.add(part.trim());
+    }
+    return items;
   }
 
   private String text(Map<String, Object> body, String key) {

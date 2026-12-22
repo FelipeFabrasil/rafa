@@ -43,7 +43,7 @@ class StudioFlowTest {
     JsonNode fees = read(mvc.perform(get("/api/fees").cookie(session)).andExpect(status().isOk()).andReturn());
     assertThat(fees.findValuesAsText("viewStatus")).contains("pago", "vence_em_breve", "atrasado", "pendente");
 
-    String tomorrow = clock.addDaysISO(clock.todayISO(), 1);
+    String farDay = clock.addDaysISO(clock.todayISO(), 10);
     MvcResult created =
         mvc.perform(
                 post("/api/appointments")
@@ -51,9 +51,9 @@ class StudioFlowTest {
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(
                         """
-                        {"patientId":1,"date":"%s","time":"15:00","durationMin":50,"kind":"individual","notes":"verificacao"}
+                        {"patientId":1,"date":"%s","time":"21:15","durationMin":50,"kind":"individual","notes":"verificacao"}
                         """
-                            .formatted(tomorrow)))
+                            .formatted(farDay)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.appointment.status").value("agendado"))
             .andExpect(jsonPath("$.mensagem.status").value("falhou"))
@@ -62,7 +62,7 @@ class StudioFlowTest {
     assertThat(appointments.findById(appointmentId)).isPresent();
     assertThat(appointments.findById(appointmentId).orElseThrow().getStatus()).isEqualTo("agendado");
 
-    String later = clock.addDaysISO(clock.todayISO(), 2);
+    String later = clock.addDaysISO(clock.todayISO(), 11);
     mvc.perform(
             post("/api/appointments/" + appointmentId + "/reschedule")
                 .cookie(session)

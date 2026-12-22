@@ -1,21 +1,33 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api, EvolutionNote, Patient } from "../api";
-import { patientStatusLabel } from "../format";
+import { api, EvolutionNote, Patient, PilatesEvolution } from "../api";
+import { patientStatusLabel, personKindText } from "../format";
 
 export default function RecordsPage() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [notes, setNotes] = useState<Record<number, EvolutionNote[]>>({});
+  const [pilates, setPilates] = useState<Record<number, PilatesEvolution[]>>({});
   const [erro, setErro] = useState("");
 
   useEffect(() => {
     api<Patient[]>("/api/patients")
       .then(async (list) => {
         setPatients(list);
-        const entries = await Promise.all(
-          list.map(async (patient) => [patient.id, await api<EvolutionNote[]>(`/api/patients/${patient.id}/notes`)] as const),
+        const noteEntries = await Promise.all(
+          list
+            .filter((patient) => patient.kind !== "aluno")
+            .map(async (patient) => [patient.id, await api<EvolutionNote[]>(`/api/patients/${patient.id}/notes`)] as const),
         );
-        setNotes(Object.fromEntries(entries));
+        const pilatesEntries = await Promise.all(
+          list
+            .filter((patient) => patient.kind === "aluno")
+            .map(
+              async (patient) =>
+                [patient.id, await api<PilatesEvolution[]>(`/api/patients/${patient.id}/pilates-evolutions`)] as const,
+            ),
+        );
+        setNotes(Object.fromEntries(noteEntries));
+        setPilates(Object.fromEntries(pilatesEntries));
       })
       .catch((error: Error) => setErro(error.message));
   }, []);
@@ -24,17 +36,23 @@ export default function RecordsPage() {
     <div>
       <div className="page-header">
         <div>
-          <p className="eyebrow">Cuidado clínico</p>
-          <h1>Prontuário</h1>
-          <p className="lead muted">Evolução clínica de cada paciente, com anamnese e registros ao longo do tempo.</p>
+          <p className="eyebrow">Acompanhamento</p>
+          <h1>Prontuário e evolução</h1>
+          <p className="lead muted">
+            Paciente de fisioterapia usa o prontuário clínico. Aluno de Pilates usa a ficha de evolução diária.
+          </p>
         </div>
       </div>
       {erro ? <p className="notice erro">{erro}</p> : null}
       <section className="card">
         <ul>
           {patients.map((patient) => {
-            const history = notes[patient.id] ?? [];
+            const aluno = patient.kind === "aluno";
+            const history = aluno ? (pilates[patient.id] ?? []) : (notes[patient.id] ?? []);
             const latest = history[0];
+            const latestDate = aluno
+              ? (latest as PilatesEvolution | undefined)?.sessionDate
+              : (latest as EvolutionNote | undefined)?.recordedAt;
             return (
               <li key={patient.id} className="person-row">
                 <div>
@@ -42,12 +60,15 @@ export default function RecordsPage() {
                     <strong>{patient.name}</strong>
                   </Link>
                   <p className="muted" style={{ margin: "4px 0 0" }}>
-                    {latest
-                      ? `Última evolução em ${latest.recordedAt.split("-").reverse().join("/")}`
+                    {latestDate
+                      ? `Última evolução em ${latestDate.split("-").reverse().join("/")}`
                       : "Sem evolução registrada"}
                   </p>
                 </div>
                 <div className="row">
+                  <span className={`badge ${patient.kind === "paciente" ? "alerta" : patient.kind === "aluno" ? "info" : "neutro"}`}>
+                    {personKindText(patient.kind)}
+                  </span>
                   <span className={`badge ${patient.status === "ativo" ? "ok" : "neutro"}`}>
                     {patientStatusLabel[patient.status] ?? patient.status}
                   </span>

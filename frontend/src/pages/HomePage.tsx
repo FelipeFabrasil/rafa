@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, Dashboard } from "../api";
-import { appointmentStatusLabel, formatDateBR, formatMoney, greetingBR, weekdayLongBR } from "../format";
+import { appointmentStatusLabel, formatDateBR, formatMoney, greetingBR, personKindText, weekdayLongBR } from "../format";
 
 function statusTone(status: string) {
   if (status === "realizado") return "ok";
@@ -78,11 +78,11 @@ export default function HomePage() {
 
       <div className="stats">
         <section className="card stat">
-          <p className="muted">Pacientes ativos</p>
+          <p className="muted">Cadastros ativos</p>
           <strong>{data.activePatients}</strong>
         </section>
         <section className="card stat">
-          <p className="muted">Aulas hoje</p>
+          <p className="muted">Horários hoje</p>
           <strong>{data.todayAppointments.length}</strong>
         </section>
         <section className="card stat">
@@ -110,6 +110,7 @@ export default function HomePage() {
                   <span>
                     <span className="time-pill">{item.startsAt.slice(11, 16)}</span>
                     {item.patientName}
+                    <span className="muted"> · {personKindText(item.patientKind)}</span>
                   </span>
                   <span className={`badge ${statusTone(item.status)}`}>
                     {appointmentStatusLabel[item.status] ?? item.status}

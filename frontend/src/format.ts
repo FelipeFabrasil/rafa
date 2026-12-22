@@ -144,6 +144,38 @@ export const patientStatusLabel: Record<string, string> = {
   inativo: "Inativo",
 };
 
+export const personKindLabel: Record<string, string> = {
+  paciente: "Paciente",
+  aluno: "Aluno",
+};
+
+export function personKindText(kind: string | null | undefined) {
+  return personKindLabel[kind ?? ""] ?? "Sem tipo";
+}
+
+export const pilatesEntradaOptions: { code: string; label: string }[] = [
+  { code: "CADILAC", label: "CADILAC" },
+  { code: "REFORMER", label: "REFORMER" },
+  { code: "CHAIR", label: "CHAIR" },
+  { code: "BARREL", label: "BARREL" },
+  { code: "SOLO", label: "SOLO" },
+  { code: "OUTROS_APARELHO", label: "OUTROS" },
+  { code: "ALONG", label: "ALONG." },
+  { code: "FORT", label: "FORT." },
+  { code: "MMSS", label: "MMSS" },
+  { code: "MMII", label: "MMII" },
+  { code: "MOBILIZACAO", label: "MOBILIZAÇÃO" },
+  { code: "CADEIA_ANT", label: "CADEIA ANT." },
+  { code: "CADEIA_POST", label: "CADEIA POST." },
+  { code: "GLUTEO", label: "GLÚTEO" },
+  { code: "ABDOMEN", label: "ABDOMEN" },
+  { code: "OUTROS_EXERCICIO", label: "OUTROS" },
+];
+
+export function pilatesEntradaLabel(code: string) {
+  return pilatesEntradaOptions.find((item) => item.code === code)?.label ?? code;
+}
+
 export const messageKindLabel: Record<string, string> = {
   agendamento: "Agendamento",
   reagendamento: "Reagendamento",
@@ -169,7 +201,7 @@ export function humanWhatsAppError(error: string | null | undefined) {
     return "Não foi possível enviar esta mensagem.";
   }
   const lower = text.toLowerCase();
-  if (lower.includes("paciente sem telefone")) {
+  if (lower.includes("paciente sem telefone") || lower.includes("aluno sem telefone") || lower.includes("cadastro sem telefone")) {
     return text;
   }
   if (

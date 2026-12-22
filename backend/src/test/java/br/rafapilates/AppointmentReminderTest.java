@@ -107,6 +107,7 @@ class AppointmentReminderTest {
     patient.setName("Ana Beatriz Costa");
     patient.setPhone("11900000001");
     patient.setStatus("ativo");
+    patient.setKind("aluno");
     patient.setCreatedAt(clock.nowLocalDateTime());
     patient = patients.save(patient);
   }
@@ -127,6 +128,7 @@ class AppointmentReminderTest {
     assertThat(reminder.getBody()).contains("Studio Movimente");
     assertThat(reminder.getBody()).contains(clock.formatDateTimeBR(appointment.getStartsAt()));
     assertThat(reminder.getBody()).contains("Lembrete:");
+    assertThat(reminder.getBody()).contains("aula de Pilates");
   }
 
   @Test
