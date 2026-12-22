@@ -30,7 +30,6 @@ import org.springframework.test.web.servlet.MvcResult;
 class PilatesEvolutionTest {
   @DynamicPropertySource
   static void isolatedDb(DynamicPropertyRegistry registry) {
-    registry.add("rafa.seed-demo", () -> "false");
     registry.add(
         "spring.datasource.url",
         () -> "jdbc:h2:mem:rafa-pilates-evo;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1");

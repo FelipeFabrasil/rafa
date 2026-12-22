@@ -30,7 +30,6 @@ rafa:
   session-secret: ${SESSION_SECRET:rafa-dev-session}
   reminder-days: ${EVOLUTION_REMINDER_DAYS:3}
   reminders-enabled: true
-  seed-demo: ${RAFA_SEED_DEMO:true}
   frontend-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
   evolution:
     base-url: ${EVOLUTION_BASE_URL:}

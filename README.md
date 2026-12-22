@@ -28,7 +28,7 @@ set -a && source .env && set +a
 mvn spring-boot:run
 ```
 
-A API sobe em [http://localhost:8080](http://localhost:8080). O banco H2 fica em `backend/data/rafa`. Os dados de demonstração são criados sozinhos na primeira abertura, se o banco estiver vazio.
+A API sobe em [http://localhost:8080](http://localhost:8080). O banco H2 fica em `backend/data/rafa`. Um banco novo começa vazio: o sistema não cadastra pacientes, alunos, horários, mensalidades, evoluções nem mensagens de exemplo.
 
 Desenvolvimento e testes continuam no H2. Produção pode usar PostgreSQL com `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` e `SPRING_DATASOURCE_PASSWORD`.
 
@@ -46,12 +46,7 @@ Abra [http://localhost:5173](http://localhost:5173). O Vite encaminha `/api` par
 
 A interface carrega **Playfair Display** nos títulos e **Nunito Sans** no texto, nos formulários, nas tabelas e na agenda, pelo Google Fonts. O projeto não empacota os arquivos de fonte: depois do build, o navegador ainda busca essas famílias em `fonts.googleapis.com` e `fonts.gstatic.com`.
 
-Acesso de demonstração:
-
-- usuário: `equipe`
-- senha: `rafa123`
-
-A responsável entra com o usuário `rafaela`. No primeiro acesso ela usa o código de `FIRST_ACCESS_CODE` e cria a própria senha. Se esquecer a senha, o mesmo código redefine o acesso. A senha fica gravada só como hash. Sem `FIRST_ACCESS_CODE` no servidor, o primeiro acesso e a recuperação dessa conta não funcionam. O login `equipe` continua valendo.
+O login `equipe` continua valendo com a senha configurada em `STAFF_PASSWORD`. A responsável entra com o usuário `rafaela`. No primeiro acesso ela usa o código de `FIRST_ACCESS_CODE` e cria a própria senha. Se esquecer a senha, o mesmo código redefine o acesso. A senha fica gravada só como hash. Sem `FIRST_ACCESS_CODE` no servidor, o primeiro acesso e a recuperação dessa conta não funcionam. O login `equipe` continua valendo.
 
 ## Evolution API
 
@@ -99,8 +94,20 @@ No `.env` do backend:
 SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5435/movimente
 SPRING_DATASOURCE_USERNAME=movimente
 SPRING_DATASOURCE_PASSWORD=a-mesma-senha-do-compose
-RAFA_SEED_DEMO=false
 ```
+
+### Cadastros de demonstração já gravados
+
+Bancos que já rodaram a versão anterior podem ter os seis cadastros de exemplo. O script `scripts/limpar-dados-demonstracao.sql` só apaga a linha quando nome, telefone e e-mail batem juntos:
+
+- Ana Beatriz Costa, `11900000001`, `ana.costa@exemplo.local`
+- Bruno Henrique Lima, `11900000002`, `bruno.lima@exemplo.local`
+- Camila Duarte, `11900000003`, `camila.duarte@exemplo.local`
+- Diego Martins, `11900000004`, `diego.martins@exemplo.local`
+- Elena Souza, `11900000005`, `elena.souza@exemplo.local`
+- Fabio Nogueira, `11900000006`, `fabio.nogueira@exemplo.local`
+
+A limpeza também remove agenda, mensalidades, evoluções e mensagens desses cadastros. Não apaga a tabela de pacientes inteira e não mexe nos logins. Confira o `SELECT` do script e faça backup antes de aplicar. Este repositório não executa essa limpeza no banco vivo.
 
 ### Cópia única do H2
 

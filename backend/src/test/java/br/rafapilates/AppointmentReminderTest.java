@@ -77,7 +77,6 @@ class AppointmentReminderTest {
     registry.add("rafa.evolution.api-key", () -> "test-key-not-for-ui");
     registry.add("rafa.evolution.instance", () -> "studio-movimente");
     registry.add("rafa.reminders-enabled", () -> "false");
-    registry.add("rafa.seed-demo", () -> "false");
     registry.add(
         "spring.datasource.url", () -> "jdbc:h2:mem:rafa-reminder;MODE=PostgreSQL;DB_CLOSE_DELAY=-1");
   }

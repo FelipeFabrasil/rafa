@@ -14,7 +14,6 @@ public class RafaProperties {
   private String sessionSecret = "rafa-dev-session";
   private int reminderDays = 3;
   private boolean remindersEnabled = true;
-  private boolean seedDemo = true;
   private String frontendOrigin = "http://localhost:5173";
   private Evolution evolution = new Evolution();
 
@@ -96,14 +95,6 @@ public class RafaProperties {
 
   public void setRemindersEnabled(boolean remindersEnabled) {
     this.remindersEnabled = remindersEnabled;
-  }
-
-  public boolean isSeedDemo() {
-    return seedDemo;
-  }
-
-  public void setSeedDemo(boolean seedDemo) {
-    this.seedDemo = seedDemo;
   }
 
   public String getFrontendOrigin() {
