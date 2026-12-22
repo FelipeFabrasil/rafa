@@ -22,7 +22,6 @@ rafa:
   session-secret: rafa-dev-session
   reminder-days: 3
   reminders-enabled: false
-  seed-demo: true
   frontend-origin: http://localhost:5173
   evolution:
     base-url: ""

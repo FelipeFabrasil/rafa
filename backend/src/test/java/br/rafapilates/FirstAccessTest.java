@@ -29,7 +29,6 @@ class FirstAccessTest {
 
   @DynamicPropertySource
   static void isolated(DynamicPropertyRegistry registry) {
-    registry.add("rafa.seed-demo", () -> "false");
     registry.add("rafa.first-access-code", () -> CODE);
     registry.add("rafa.maintenance-user", () -> MAINT_USER);
     registry.add("rafa.maintenance-password", () -> MAINT_PASSWORD);

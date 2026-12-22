@@ -91,7 +91,7 @@ export default function LoginPage({
   const [codigoVisivel, setCodigoVisivel] = useState(false);
   const [novaVisivel, setNovaVisivel] = useState(false);
   const [recuperacaoAberta, setRecuperacaoAberta] = useState(false);
-  const [usuarioAtual, setUsuarioAtual] = useState("equipe");
+  const [usuarioAtual, setUsuarioAtual] = useState("");
   const [codigoGuardado, setCodigoGuardado] = useState("");
 
   function entrarNaSessao(data: SessionInfo) {
@@ -214,11 +214,6 @@ export default function LoginPage({
         <section className="login-card">
           <p className="eyebrow">Acesso da equipe</p>
           <h2>{titulo}</h2>
-          {tela === "entrar" ? (
-            <p className="muted">
-              Demonstração: usuário <strong>equipe</strong> e senha <strong>rafa123</strong>.
-            </p>
-          ) : null}
           {tela === "primeiro" || tela === "criar" || tela === "recuperar" ? (
             <p className="muted">
               <strong>Rafaela Cardoso Magalhães</strong>
@@ -247,7 +242,6 @@ export default function LoginPage({
                 name="senha"
                 label="Senha"
                 autoComplete="current-password"
-                defaultValue="rafa123"
                 visible={senhaVisivel}
                 onToggle={() => setSenhaVisivel((visivel) => !visivel)}
               />
