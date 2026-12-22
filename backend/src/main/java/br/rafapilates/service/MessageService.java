@@ -5,6 +5,7 @@ import br.rafapilates.domain.Appointment;
 import br.rafapilates.domain.MessageLog;
 import br.rafapilates.domain.MonthlyFee;
 import br.rafapilates.domain.Patient;
+import br.rafapilates.domain.PersonKinds;
 import br.rafapilates.repo.AppointmentRepository;
 import br.rafapilates.repo.MessageLogRepository;
 import br.rafapilates.repo.MonthlyFeeRepository;
@@ -51,7 +52,7 @@ public class MessageService {
     return dispatch(
         kind,
         patient,
-        appointmentMessage(patient.getName(), appointment, rescheduled),
+        appointmentMessage(patient, appointment, rescheduled),
         kind + ":" + appointment.getId() + ":" + stamp,
         appointment.getId(),
         null,
@@ -183,7 +184,7 @@ public class MessageService {
     String providerId = null;
 
     if (phone == null) {
-      error = "Paciente sem telefone válido para WhatsApp.";
+      error = PersonKinds.missingPhoneError(patient.getKind());
     } else {
       EvolutionClient.SendResult result = evolution.sendText(phone, body);
       if (result.ok()) {
@@ -217,7 +218,7 @@ public class MessageService {
     return dispatch(
         APPOINTMENT_REMINDER_KIND,
         patient,
-        appointmentReminderMessage(patient.getName(), appointment),
+        appointmentReminderMessage(patient, appointment),
         appointmentReminderDedupeKey(appointment),
         appointment.getId(),
         null,
@@ -238,33 +239,52 @@ public class MessageService {
     return Duration.between(booked, start).compareTo(Duration.ofHours(APPOINTMENT_REMINDER_HOURS)) < 0;
   }
 
-  private String appointmentReminderMessage(String patientName, Appointment appointment) {
+  private String appointmentReminderMessage(Patient patient, Appointment appointment) {
     String when = clock.formatDateTimeBR(appointment.getStartsAt());
     return "Olá, "
-        + patientName
-        + "! Lembrete: seu horário no "
+        + patient.getName()
+        + "! Lembrete: "
+        + sessionNoun(patient)
+        + " no "
         + properties.getStudioName()
         + " é em "
         + when
         + " ("
-        + kindLabel(appointment.getKind())
+        + kindLabel(appointment.getKind(), patient.getKind())
         + "). Se precisar remarcar, é só responder esta mensagem.";
   }
 
-  private String appointmentMessage(String patientName, Appointment appointment, boolean rescheduled) {
+  private String appointmentMessage(Patient patient, Appointment appointment, boolean rescheduled) {
     String when = clock.formatDateTimeBR(appointment.getStartsAt());
     String action = rescheduled ? "foi reagendado" : "foi agendado";
     return "Olá, "
-        + patientName
-        + "! Seu horário no "
+        + patient.getName()
+        + "! "
+        + capitalize(sessionNoun(patient))
+        + " no "
         + properties.getStudioName()
         + " "
         + action
         + " para "
         + when
         + " ("
-        + kindLabel(appointment.getKind())
+        + kindLabel(appointment.getKind(), patient.getKind())
         + "). Se precisar remarcar, é só responder esta mensagem.";
+  }
+
+  private String sessionNoun(Patient patient) {
+    if (PersonKinds.isPaciente(patient.getKind())) {
+      return "sua sessão de fisioterapia";
+    }
+    if (PersonKinds.isAluno(patient.getKind())) {
+      return "sua aula de Pilates";
+    }
+    return "seu horário";
+  }
+
+  private String capitalize(String value) {
+    if (value == null || value.isBlank()) return value;
+    return Character.toUpperCase(value.charAt(0)) + value.substring(1);
   }
 
   private String feeReminderMessage(MonthlyFee fee, Patient patient, String today) {
@@ -312,7 +332,10 @@ public class MessageService {
         + " e ainda consta em aberto. Podemos ajudar com o pagamento?";
   }
 
-  private String kindLabel(String kind) {
+  private String kindLabel(String kind, String personKind) {
+    if (PersonKinds.isPaciente(personKind)) {
+      return "atendimento individual";
+    }
     if ("dupla".equals(kind)) return "aula em dupla";
     if ("grupo".equals(kind)) return "aula em grupo";
     return "aula individual";

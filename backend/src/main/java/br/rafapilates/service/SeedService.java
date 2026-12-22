@@ -5,11 +5,14 @@ import br.rafapilates.domain.Appointment;
 import br.rafapilates.domain.EvolutionNote;
 import br.rafapilates.domain.MonthlyFee;
 import br.rafapilates.domain.Patient;
+import br.rafapilates.domain.PersonKinds;
+import br.rafapilates.domain.PilatesEvolution;
 import br.rafapilates.repo.AppointmentRepository;
 import br.rafapilates.repo.EvolutionNoteRepository;
 import br.rafapilates.repo.MessageLogRepository;
 import br.rafapilates.repo.MonthlyFeeRepository;
 import br.rafapilates.repo.PatientRepository;
+import br.rafapilates.repo.PilatesEvolutionRepository;
 import jakarta.annotation.PostConstruct;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +24,7 @@ public class SeedService {
   private final RafaProperties properties;
   private final PatientRepository patients;
   private final EvolutionNoteRepository notes;
+  private final PilatesEvolutionRepository pilatesEvolutions;
   private final AppointmentRepository appointments;
   private final MonthlyFeeRepository fees;
   private final MessageLogRepository messages;
@@ -30,6 +34,7 @@ public class SeedService {
       RafaProperties properties,
       PatientRepository patients,
       EvolutionNoteRepository notes,
+      PilatesEvolutionRepository pilatesEvolutions,
       AppointmentRepository appointments,
       MonthlyFeeRepository fees,
       MessageLogRepository messages,
@@ -37,6 +42,7 @@ public class SeedService {
     this.properties = properties;
     this.patients = patients;
     this.notes = notes;
+    this.pilatesEvolutions = pilatesEvolutions;
     this.appointments = appointments;
     this.fees = fees;
     this.messages = messages;
@@ -59,6 +65,7 @@ public class SeedService {
     messages.deleteAll();
     fees.deleteAll();
     appointments.deleteAll();
+    pilatesEvolutions.deleteAll();
     notes.deleteAll();
     patients.deleteAll();
 
@@ -69,22 +76,22 @@ public class SeedService {
     List<Long> ids = new ArrayList<>();
     ids.add(savePatient("Ana Beatriz Costa", "11900000001", "ana.costa@exemplo.local", "1991-04-12",
         "Queixa de dor lombar leve após longos períodos sentada. Sem cirurgias recentes. Objetivo: mobilidade e fortalecimento de core.",
-        "ativo", created));
+        "ativo", PersonKinds.PACIENTE, created));
     ids.add(savePatient("Bruno Henrique Lima", "11900000002", "bruno.lima@exemplo.local", "1986-09-03",
         "Retorno ao exercício após pausa. Relata rigidez em ombros. Objetivo: postura e condicionamento.",
-        "ativo", created));
+        "ativo", PersonKinds.ALUNO, created));
     ids.add(savePatient("Camila Duarte", "11900000003", "camila.duarte@exemplo.local", "1998-01-22",
         "Pós-parto há 8 meses, liberada para atividade. Objetivo: fortalecimento de assoalho pélvico e estabilidade.",
-        "ativo", created));
+        "ativo", PersonKinds.PACIENTE, created));
     ids.add(savePatient("Diego Martins", "11900000004", "diego.martins@exemplo.local", "1979-11-30",
         "Histórico de condromalácia patelar controlada. Evitar impacto. Objetivo: fortalecimento de membros inferiores.",
-        "ativo", created));
+        "ativo", PersonKinds.PACIENTE, created));
     ids.add(savePatient("Elena Souza", "11900000005", "elena.souza@exemplo.local", "2001-07-18",
         "Praticante iniciante, sem restrições relatadas. Objetivo: flexibilidade e consciência corporal.",
-        "ativo", created));
+        "ativo", PersonKinds.ALUNO, created));
     ids.add(savePatient("Fabio Nogueira", "11900000006", "fabio.nogueira@exemplo.local", "1990-02-09",
-        "Paciente inativo. Último ciclo encerrado a pedido.",
-        "inativo", created));
+        "Aluno inativo. Último ciclo encerrado a pedido.",
+        "inativo", PersonKinds.ALUNO, created));
 
     saveNote(ids.get(0), clock.addDaysISO(today, -14),
         "Primeira sessão: avaliação de mobilidade de quadril e coluna. Dor lombar 4/10 ao final do dia. Iniciado trabalho de respiração e ativação de transverso.",
@@ -98,15 +105,20 @@ public class SeedService {
     saveNote(ids.get(3), clock.addDaysISO(today, -3),
         "Joelho estável durante agachamento no reformer com carga leve. Sem crepitação dolorosa. Mantida restrição de impacto.",
         1, created);
+    savePilatesEvolution(ids.get(1), clock.addDaysISO(today, -7), "REFORMER,ALONG,FORT,MMSS",
+        "Boa estabilidade escapular. Progredir carga no reformer.", "Rafaela Mendes", created);
+    savePilatesEvolution(ids.get(4), clock.addDaysISO(today, -2), "SOLO,CADEIA_POST,GLUTEO,ABDOMEN",
+        "Consciência corporal em evolução. Manter ênfase em cadeia posterior.", "Rafaela Mendes", created);
 
     int mondayOffset = clock.weekdayMondayIndex(today);
     Object[][] weekSlots = {
       {0, 0, "08:00", "individual", "Sessão de lombar"},
       {1, 0, "09:00", "individual", null},
       {2, 1, "10:00", "individual", "Pós-parto"},
-      {4, 1, "18:00", "dupla", null},
+      {4, 1, "18:00", "grupo", null},
+      {1, 1, "18:00", "grupo", "Turma de Pilates"},
       {3, 2, "07:30", "individual", "Joelho"},
-      {0, 2, "17:00", "grupo", null},
+      {4, 2, "17:00", "grupo", null},
       {1, 3, "08:00", "individual", null},
       {2, 4, "09:30", "individual", null},
       {4, 4, "16:00", "individual", null},
@@ -129,7 +141,14 @@ public class SeedService {
   }
 
   private Long savePatient(
-      String name, String phone, String email, String birthDate, String anamnesis, String status, String created) {
+      String name,
+      String phone,
+      String email,
+      String birthDate,
+      String anamnesis,
+      String status,
+      String kind,
+      String created) {
     Patient patient = new Patient();
     patient.setName(name);
     patient.setPhone(phone);
@@ -137,8 +156,21 @@ public class SeedService {
     patient.setBirthDate(birthDate);
     patient.setAnamnesis(anamnesis);
     patient.setStatus(status);
+    patient.setKind(kind);
     patient.setCreatedAt(created);
     return patients.save(patient).getId();
+  }
+
+  private void savePilatesEvolution(
+      Long patientId, String sessionDate, String entrada, String saida, String signature, String created) {
+    PilatesEvolution evolution = new PilatesEvolution();
+    evolution.setPatientId(patientId);
+    evolution.setSessionDate(sessionDate);
+    evolution.setEntrada(entrada);
+    evolution.setSaida(saida);
+    evolution.setTherapistSignature(signature);
+    evolution.setCreatedAt(created);
+    pilatesEvolutions.save(evolution);
   }
 
   private void saveNote(Long patientId, String recordedAt, String content, int pain, String created) {

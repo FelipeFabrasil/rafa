@@ -6,8 +6,9 @@ Cobre agenda, prontuário, mensalidades e mensagens automáticas de WhatsApp pel
 
 ## O que o sistema faz
 
-- **Agenda:** cria, remarca e cancela horários, com visão por dia e por semana.
-- **Prontuário:** anamnese e evolução clínica de cada paciente ao longo do tempo.
+- **Agenda:** uma agenda da Rafa para fisioterapia e Pilates. Cria, remarca e cancela horários, com visão por dia, semana e mês.
+- **Cadastro:** cada pessoa é paciente (fisioterapia) ou aluno (pilates). Cadastros antigos sem tipo ficam pendentes até a equipe escolher na edição. Cadastro novo exige o tipo.
+- **Prontuário:** anamnese e evolução clínica do paciente. O aluno usa a ficha de evolução diária de Pilates, com histórico sem limite de sessões.
 - **Financeiro:** mensalidades com vencimento, valores em aberto, pagos e atrasados.
 - **Mensagens:** ao agendar ou remarcar um horário, cerca de 24 horas antes da aula, e quando uma mensalidade está perto de vencer ou já venceu, o sistema tenta enviar WhatsApp pela Evolution API.
 
@@ -124,4 +125,6 @@ cd backend
 mvn test
 ```
 
-Os testes cobrem login, agenda, remarcação, cancelamento, evolução no prontuário, situação das mensalidades, o lembrete de 24 horas e falha segura sem credenciais da Evolution API.
+Os testes cobrem login, agenda, remarcação, cancelamento, regras de horário de paciente e aluno, evolução clínica, ficha de Pilates, situação das mensalidades, o lembrete de 24 horas e falha segura sem credenciais da Evolution API.
+
+Na agenda, um horário de fisioterapia não se compartilha com ninguém. Vários alunos podem entrar na mesma aula de Pilates, no mesmo início. Fisioterapia e Pilates não se cruzam, e a mesma pessoa ou a Rafa não ficam em dois horários sobrepostos.

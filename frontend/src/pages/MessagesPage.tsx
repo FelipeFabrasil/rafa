@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { api, MessageLog, WhatsAppQr, WhatsAppStatus } from "../api";
-import { humanWhatsAppDetail, humanWhatsAppError, messageKindLabel } from "../format";
+import { humanWhatsAppDetail, humanWhatsAppError, messageKindLabel, personKindText } from "../format";
 
 const STATUS_POLL_MS = 4000;
 const CODE_TTL_MS = 60_000;
@@ -403,7 +403,10 @@ export default function MessagesPage() {
                       {message.status === "enviado" ? "Enviado" : "Falhou"}
                     </span>
                     <strong>{messageKindLabel[message.kind] ?? message.kind}</strong>
-                    <span className="muted">{message.patientName ?? "Paciente"}</span>
+                    <span className="muted">
+                      {message.patientName ?? "Cadastro"}
+                      {message.patientName ? ` · ${personKindText(message.patientKind)}` : ""}
+                    </span>
                   </div>
                   <p>{message.body}</p>
                   {message.error ? <p className="message-error">{humanWhatsAppError(message.error)}</p> : null}

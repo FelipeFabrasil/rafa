@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api, Fee } from "../api";
-import { competenceLabel, currentCompetence, feeLabels, formatDateBR, formatMoney } from "../format";
+import { competenceLabel, currentCompetence, feeLabels, formatDateBR, formatMoney, personKindText } from "../format";
 
 const filters = [
   { id: "todos", label: "Todos" },
@@ -127,6 +127,7 @@ export default function FinancePage() {
               <li key={`card-${fee.id}`} className="fee-card">
                 <div className="section-head">
                   <strong>{fee.patientName}</strong>
+                  <span className="muted"> · {personKindText(fee.patientKind)}</span>
                   <span className={`badge ${tones[fee.viewStatus]}`}>{feeLabels[fee.viewStatus]}</span>
                 </div>
                 <p className="muted">
@@ -148,7 +149,7 @@ export default function FinancePage() {
             <table>
               <thead>
                 <tr>
-                  <th>Paciente</th>
+                  <th>Cadastro</th>
                   <th>Competência</th>
                   <th>Vencimento</th>
                   <th>Valor</th>
@@ -159,7 +160,9 @@ export default function FinancePage() {
               <tbody>
                 {visible.map((fee) => (
                   <tr key={fee.id}>
-                    <td>{fee.patientName}</td>
+                    <td>
+                      {fee.patientName} · {personKindText(fee.patientKind)}
+                    </td>
                     <td>{competenceLabel(fee.competence)}</td>
                     <td>{formatDateBR(fee.dueDate)}</td>
                     <td>{formatMoney(fee.amountCents)}</td>
@@ -203,7 +206,7 @@ export default function FinancePage() {
               Gerar para ativos
             </button>
           </form>
-          <p className="muted">Pacientes que já têm mensalidade nesta competência não são duplicados.</p>
+          <p className="muted">Cadastros que já têm mensalidade nesta competência não são duplicados.</p>
         </section>
       </div>
     </div>

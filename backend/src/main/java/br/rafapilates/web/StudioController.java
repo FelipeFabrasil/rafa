@@ -114,6 +114,17 @@ public class StudioController {
     return studio.addNote(id, body);
   }
 
+  @GetMapping("/patients/{id}/pilates-evolutions")
+  public List<Map<String, Object>> pilatesEvolutions(@PathVariable long id) {
+    return studio.listPilatesEvolutions(id);
+  }
+
+  @PostMapping("/patients/{id}/pilates-evolutions")
+  public Map<String, Object> addPilatesEvolution(
+      @PathVariable long id, @RequestBody Map<String, Object> body) {
+    return studio.addPilatesEvolution(id, body);
+  }
+
   @GetMapping("/appointments")
   public List<Map<String, Object>> appointments(
       @RequestParam(required = false) String from, @RequestParam(required = false) String to) {

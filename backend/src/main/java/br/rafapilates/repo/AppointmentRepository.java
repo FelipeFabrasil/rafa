@@ -10,4 +10,6 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
   List<Appointment> findByStatusAndStartsAtGreaterThanAndStartsAtLessThanEqualOrderByStartsAtAsc(
       String status, String startExclusive, String endInclusive);
+
+  List<Appointment> findByStatus(String status);
 }

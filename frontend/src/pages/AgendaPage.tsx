@@ -8,7 +8,9 @@ import {
   appointmentStatusLabel,
   competenceLabel,
   formatDateBR,
+  humanWhatsAppDetail,
   monthGridDates,
+  personKindText,
   startOfWeekISO,
   todayISO,
   weekDates,
@@ -76,6 +78,7 @@ export default function AgendaPage() {
       setErro("");
       await load();
     } catch (error) {
+      setAviso("");
       setErro(error instanceof Error ? error.message : "Não foi possível agendar.");
     }
   }
@@ -92,6 +95,7 @@ export default function AgendaPage() {
       setErro("");
       await load();
     } catch (error) {
+      setAviso("");
       setErro(error instanceof Error ? error.message : "Não foi possível remarcar.");
     }
   }
@@ -106,6 +110,7 @@ export default function AgendaPage() {
       setErro("");
       await load();
     } catch (error) {
+      setAviso("");
       setErro(error instanceof Error ? error.message : "Não foi possível atualizar.");
     }
   }
@@ -125,10 +130,21 @@ export default function AgendaPage() {
         <div>
           <p className="eyebrow">Horários</p>
           <h1>Agenda</h1>
-          <p className="lead muted">Agende, remarque ou cancele aulas e veja o dia, a semana ou o mês.</p>
+          <p className="lead muted">
+            Uma agenda para fisioterapia e Pilates. Paciente ocupa o horário sozinho; alunos podem compartilhar a mesma aula.
+          </p>
         </div>
       </div>
-      {aviso ? <p className={`notice ${aviso.includes("não foi enviada") ? "aviso" : "ok"}`}>{aviso}</p> : null}
+      {aviso ? (
+        <p className={`notice ${aviso.includes("não foi enviada") ? "aviso" : "ok"}`}>
+          {humanWhatsAppDetail(
+            aviso,
+            aviso.includes("remarcado")
+              ? "Horário remarcado, mas a mensagem não foi enviada."
+              : "Horário agendado, mas a mensagem não foi enviada.",
+          )}
+        </p>
+      ) : null}
       {erro ? <p className="notice erro">{erro}</p> : null}
 
       <div className="toolbar">
@@ -206,6 +222,9 @@ export default function AgendaPage() {
                             <span className="time-pill">{item.startsAt.slice(11, 16)}</span>
                             {item.patientName}
                           </p>
+                          <span className={`badge ${item.patientKind === "paciente" ? "alerta" : "info"}`}>
+                            {personKindText(item.patientKind)}
+                          </span>
                           <span className={`badge ${statusTone(item.status)}`}>
                             {appointmentStatusLabel[item.status] ?? item.status}
                           </span>
@@ -258,14 +277,14 @@ export default function AgendaPage() {
           <h2>Novo horário</h2>
           <form className="stack" onSubmit={createAppointment}>
             <label className="field">
-              <span>Paciente</span>
+              <span>Paciente ou aluno</span>
               <select name="patientId" required defaultValue="">
                 <option value="" disabled>
                   Selecione
                 </option>
                 {patients.map((patient) => (
                   <option key={patient.id} value={patient.id}>
-                    {patient.name}
+                    {patient.name} · {personKindText(patient.kind)}
                   </option>
                 ))}
               </select>
@@ -303,7 +322,7 @@ export default function AgendaPage() {
             </button>
           </form>
           <p className="muted" style={{ marginTop: 12 }}>
-            <Link to="/pacientes">Cadastrar paciente</Link>
+            <Link to="/pacientes">Cadastrar paciente ou aluno</Link>
           </p>
         </section>
       </div>
