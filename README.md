@@ -51,6 +51,8 @@ Acesso de demonstração:
 - usuário: `equipe`
 - senha: `rafa123`
 
+A responsável entra com o usuário `rafaela`. No primeiro acesso ela usa o código de `FIRST_ACCESS_CODE` e cria a própria senha. Se esquecer a senha, o mesmo código redefine o acesso. A senha fica gravada só como hash. Sem `FIRST_ACCESS_CODE` no servidor, o primeiro acesso e a recuperação dessa conta não funcionam. O login `equipe` continua valendo.
+
 ## Evolution API
 
 As credenciais entram só por ambiente:

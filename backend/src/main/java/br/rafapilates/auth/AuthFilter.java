@@ -25,6 +25,8 @@ public class AuthFilter extends OncePerRequestFilter {
     String path = request.getRequestURI();
     if ("OPTIONS".equalsIgnoreCase(request.getMethod())
         || path.equals("/api/auth/login")
+        || path.equals("/api/auth/primeiro-acesso")
+        || path.equals("/api/auth/redefinir-senha")
         || path.equals("/api/health")
         || !path.startsWith("/api/")) {
       filterChain.doFilter(request, response);

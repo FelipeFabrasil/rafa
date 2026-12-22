@@ -24,6 +24,9 @@ rafa:
   studio-name: ${STUDIO_NAME:Studio Movimente}
   staff-user: ${STAFF_USER:equipe}
   staff-password: ${STAFF_PASSWORD:rafa123}
+  first-access-code: ${FIRST_ACCESS_CODE:}
+  maintenance-user: ${MAINTENANCE_USER:}
+  maintenance-password: ${MAINTENANCE_PASSWORD:}
   session-secret: ${SESSION_SECRET:rafa-dev-session}
   reminder-days: ${EVOLUTION_REMINDER_DAYS:3}
   reminders-enabled: true
