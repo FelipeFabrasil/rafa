@@ -9,7 +9,7 @@ Cobre agenda, prontuário, mensalidades e mensagens automáticas de WhatsApp pel
 - **Agenda:** uma agenda da Rafa para fisioterapia e Pilates. Cria, remarca e cancela horários, com visão por dia, semana e mês.
 - **Cadastro:** tela só para registrar a pessoa. O cadastro novo exige escolher paciente (fisioterapia) ou aluno (pilates).
 - **Pacientes e alunos:** lista de quem já está cadastrado. Cada pessoa aparece como paciente ou aluno. Cadastros antigos sem tipo ficam fora da lista até a equipe escolher o tipo. O sistema não inventa o tipo.
-- **Prontuário:** anamnese e evolução clínica do paciente. No prontuário do paciente dá para baixar o PDF com o nome e as evoluções já salvas. O aluno usa a ficha de evolução diária de Pilates, com histórico sem limite de sessões. Na ficha do aluno dá para baixar o PDF da ficha, com até três sessões por página.
+- **Prontuário:** anamnese e evolução clínica do paciente. No prontuário do paciente dá para baixar o PDF com o nome e as evoluções já salvas. O aluno usa a ficha de evolução diária de Pilates, com histórico sem limite de sessões. Na ficha do aluno dá para baixar o PDF da ficha, com até três sessões por página. No histórico do paciente e do aluno dá para buscar uma data, ver o registro daquele dia e baixar o PDF só dessa data. Se não houver registro, a tela avisa. O PDF do histórico completo continua disponível.
 - **Financeiro:** mensalidades com vencimento, valores em aberto, pagos e atrasados.
 - **Mensagens:** ao agendar ou remarcar um horário, cerca de 24 horas antes da aula, e quando uma mensalidade está perto de vencer ou já venceu, o sistema tenta enviar WhatsApp pela Evolution API.
 
@@ -137,6 +137,6 @@ cd backend
 mvn test
 ```
 
-Os testes cobrem login, agenda, remarcação, cancelamento, regras de horário de paciente e aluno, evolução clínica, ficha de Pilates, o PDF da ficha, o PDF do prontuário, situação das mensalidades, o lembrete de 24 horas e falha segura sem credenciais da Evolution API.
+Os testes cobrem login, agenda, remarcação, cancelamento, regras de horário de paciente e aluno, evolução clínica, ficha de Pilates, o PDF da ficha, o PDF do prontuário, o PDF de uma data, situação das mensalidades, o lembrete de 24 horas e falha segura sem credenciais da Evolution API.
 
 Na agenda, um horário de fisioterapia não se compartilha com ninguém. Vários alunos podem entrar na mesma aula de Pilates, no mesmo início. Fisioterapia e Pilates não se cruzam, e a mesma pessoa ou a Rafa não ficam em dois horários sobrepostos.

@@ -3,6 +3,14 @@ import { useParams } from "react-router-dom";
 import { api, downloadFile, EvolutionNote, Patient, PilatesEvolution } from "../api";
 import { formatDateBR, personKindText, pilatesEntradaLabel, pilatesEntradaOptions, todayISO } from "../format";
 
+function noteOnDate(note: EvolutionNote, date: string) {
+  return note.recordedAt.slice(0, 10) === date;
+}
+
+function pilatesOnDate(item: PilatesEvolution, date: string) {
+  return item.sessionDate.slice(0, 10) === date;
+}
+
 export default function RecordDetailPage() {
   const { id } = useParams();
   const [patient, setPatient] = useState<Patient | null>(null);
@@ -12,20 +20,29 @@ export default function RecordDetailPage() {
   const [ok, setOk] = useState("");
   const [erro, setErro] = useState("");
   const [baixandoPdf, setBaixandoPdf] = useState(false);
+  const [dataBusca, setDataBusca] = useState("");
+  const [dataFiltrada, setDataFiltrada] = useState<string | null>(null);
+  const [buscaVazia, setBuscaVazia] = useState("");
 
   async function load() {
     const loadedPatient = await api<Patient>(`/api/patients/${id}`);
     setPatient(loadedPatient);
     if (loadedPatient.kind === "aluno") {
-      setPilates(await api<PilatesEvolution[]>(`/api/patients/${id}/pilates-evolutions`));
+      const loadedPilates = await api<PilatesEvolution[]>(`/api/patients/${id}/pilates-evolutions`);
+      setPilates(loadedPilates);
       setNotes([]);
-    } else {
-      setNotes(await api<EvolutionNote[]>(`/api/patients/${id}/notes`));
-      setPilates([]);
+      return { aluno: true, notes: [] as EvolutionNote[], pilates: loadedPilates };
     }
+    const loadedNotes = await api<EvolutionNote[]>(`/api/patients/${id}/notes`);
+    setNotes(loadedNotes);
+    setPilates([]);
+    return { aluno: false, notes: loadedNotes, pilates: [] as PilatesEvolution[] };
   }
 
   useEffect(() => {
+    setDataBusca("");
+    setDataFiltrada(null);
+    setBuscaVazia("");
     load().catch((error: Error) => setErro(error.message));
   }, [id]);
 
@@ -70,7 +87,8 @@ export default function RecordDetailPage() {
       form.reset();
       setOk("Evolução registrada");
       setErro("");
-      await load();
+      const loaded = await load();
+      if (dataFiltrada) atualizarBusca(dataFiltrada, loaded);
     } catch (error) {
       setErro(error instanceof Error ? error.message : "Não foi possível registrar.");
     }
@@ -94,7 +112,8 @@ export default function RecordDetailPage() {
       setEntrada([]);
       setOk("Evolução de Pilates registrada");
       setErro("");
-      await load();
+      const loaded = await load();
+      if (dataFiltrada) atualizarBusca(dataFiltrada, loaded);
     } catch (error) {
       setErro(error instanceof Error ? error.message : "Não foi possível registrar.");
     }
@@ -104,28 +123,95 @@ export default function RecordDetailPage() {
     setEntrada((current) => (current.includes(code) ? current.filter((item) => item !== code) : [...current, code]));
   }
 
-  async function baixarFichaPdf() {
-    if (!patient) return;
-    setBaixandoPdf(true);
-    try {
-      const slug = patient.name
+  function atualizarBusca(
+    date: string,
+    loaded?: { aluno: boolean; notes: EvolutionNote[]; pilates: PilatesEvolution[] },
+  ) {
+    const aluno = loaded?.aluno ?? patient?.kind === "aluno";
+    const currentNotes = loaded?.notes ?? notes;
+    const currentPilates = loaded?.pilates ?? pilates;
+    const found = aluno
+      ? currentPilates.some((item) => pilatesOnDate(item, date))
+      : currentNotes.some((note) => noteOnDate(note, date));
+    setDataFiltrada(date);
+    setBuscaVazia(
+      found
+        ? ""
+        : aluno
+          ? `Nenhuma sessão registrada em ${formatDateBR(date)}.`
+          : `Nenhuma evolução registrada em ${formatDateBR(date)}.`,
+    );
+  }
+
+  function buscarPorData(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!dataBusca) {
+      setErro("Escolha uma data para buscar.");
+      return;
+    }
+    setErro("");
+    setOk("");
+    atualizarBusca(dataBusca);
+  }
+
+  function limparBusca() {
+    setDataFiltrada(null);
+    setBuscaVazia("");
+    setOk("");
+  }
+
+  function slugNome(name: string, fallback: string) {
+    return (
+      name
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "");
+        .replace(/(^-|-$)/g, "") || fallback
+    );
+  }
+
+  async function baixarFichaPdf() {
+    if (!patient) return;
+    setBaixandoPdf(true);
+    try {
       if (patient.kind === "aluno") {
         await downloadFile(
           `/api/patients/${patient.id}/pilates-ficha.pdf`,
-          `ficha-evolucao-pilates-${slug || "aluno"}.pdf`,
+          `ficha-evolucao-pilates-${slugNome(patient.name, "aluno")}.pdf`,
         );
         setOk("PDF da ficha baixado");
       } else {
         await downloadFile(
           `/api/patients/${patient.id}/prontuario.pdf`,
-          `prontuario-${slug || "paciente"}.pdf`,
+          `prontuario-${slugNome(patient.name, "paciente")}.pdf`,
         );
         setOk("PDF do prontuário baixado");
+      }
+      setErro("");
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : "Não foi possível baixar o PDF.");
+    } finally {
+      setBaixandoPdf(false);
+    }
+  }
+
+  async function baixarPdfDoDia() {
+    if (!patient || !dataFiltrada) return;
+    setBaixandoPdf(true);
+    try {
+      if (patient.kind === "aluno") {
+        await downloadFile(
+          `/api/patients/${patient.id}/pilates-ficha.pdf?date=${dataFiltrada}`,
+          `ficha-evolucao-pilates-${slugNome(patient.name, "aluno")}-${dataFiltrada}.pdf`,
+        );
+        setOk("PDF da ficha deste dia baixado");
+      } else {
+        await downloadFile(
+          `/api/patients/${patient.id}/prontuario.pdf?date=${dataFiltrada}`,
+          `prontuario-${slugNome(patient.name, "paciente")}-${dataFiltrada}.pdf`,
+        );
+        setOk("PDF da evolução deste dia baixado");
       }
       setErro("");
     } catch (error) {
@@ -139,6 +225,9 @@ export default function RecordDetailPage() {
   if (!patient) return <p className="muted">Carregando ficha…</p>;
 
   const aluno = patient.kind === "aluno";
+  const notesVisiveis = dataFiltrada ? notes.filter((note) => noteOnDate(note, dataFiltrada)) : notes;
+  const pilatesVisiveis = dataFiltrada ? pilates.filter((item) => pilatesOnDate(item, dataFiltrada)) : pilates;
+  const temRegistroDoDia = aluno ? pilatesVisiveis.length > 0 : notesVisiveis.length > 0;
 
   return (
     <div>
@@ -250,11 +339,25 @@ export default function RecordDetailPage() {
 
             <section className="card">
               <h2>Histórico</h2>
-              {pilates.length === 0 ? (
+              <DateSearch
+                dataBusca={dataBusca}
+                dataFiltrada={dataFiltrada}
+                buscaVazia={buscaVazia}
+                baixandoPdf={baixandoPdf}
+                temRegistroDoDia={temRegistroDoDia}
+                baixarLabel="Baixar PDF da ficha deste dia"
+                onChange={setDataBusca}
+                onSearch={buscarPorData}
+                onClear={limparBusca}
+                onDownload={baixarPdfDoDia}
+              />
+              {pilates.length === 0 && !dataFiltrada ? (
+                <p className="muted">Nenhuma sessão registrada ainda.</p>
+              ) : buscaVazia ? null : pilatesVisiveis.length === 0 ? (
                 <p className="muted">Nenhuma sessão registrada ainda.</p>
               ) : (
                 <ol className="stack">
-                  {pilates.map((item) => (
+                  {pilatesVisiveis.map((item) => (
                     <li className="note" key={item.id}>
                       <div className="row">
                         <strong>{formatDateBR(item.sessionDate)}</strong>
@@ -309,11 +412,25 @@ export default function RecordDetailPage() {
 
             <section className="card">
               <h2>Histórico</h2>
-              {notes.length === 0 ? (
+              <DateSearch
+                dataBusca={dataBusca}
+                dataFiltrada={dataFiltrada}
+                buscaVazia={buscaVazia}
+                baixandoPdf={baixandoPdf}
+                temRegistroDoDia={temRegistroDoDia}
+                baixarLabel="Baixar PDF da evolução deste dia"
+                onChange={setDataBusca}
+                onSearch={buscarPorData}
+                onClear={limparBusca}
+                onDownload={baixarPdfDoDia}
+              />
+              {notes.length === 0 && !dataFiltrada ? (
+                <p className="muted">Nenhuma evolução registrada ainda.</p>
+              ) : buscaVazia ? null : notesVisiveis.length === 0 ? (
                 <p className="muted">Nenhuma evolução registrada ainda.</p>
               ) : (
                 <ol className="stack">
-                  {notes.map((note) => (
+                  {notesVisiveis.map((note) => (
                     <li className="note" key={note.id}>
                       <div className="row">
                         <strong>{formatDateBR(note.recordedAt)}</strong>
@@ -329,6 +446,58 @@ export default function RecordDetailPage() {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function DateSearch({
+  dataBusca,
+  dataFiltrada,
+  buscaVazia,
+  baixandoPdf,
+  temRegistroDoDia,
+  baixarLabel,
+  onChange,
+  onSearch,
+  onClear,
+  onDownload,
+}: {
+  dataBusca: string;
+  dataFiltrada: string | null;
+  buscaVazia: string;
+  baixandoPdf: boolean;
+  temRegistroDoDia: boolean;
+  baixarLabel: string;
+  onChange: (value: string) => void;
+  onSearch: (event: FormEvent<HTMLFormElement>) => void;
+  onClear: () => void;
+  onDownload: () => void;
+}) {
+  return (
+    <div className="date-search">
+      <form className="date-search-form" onSubmit={onSearch}>
+        <label className="field">
+          <span>Buscar por data</span>
+          <input type="date" value={dataBusca} onChange={(event) => onChange(event.target.value)} />
+        </label>
+        <button className="btn" type="submit">
+          Buscar
+        </button>
+        {dataFiltrada ? (
+          <button className="btn-ghost" type="button" onClick={onClear}>
+            Ver histórico completo
+          </button>
+        ) : null}
+      </form>
+      {dataFiltrada && !buscaVazia ? (
+        <p className="muted">Mostrando o registro de {formatDateBR(dataFiltrada)}.</p>
+      ) : null}
+      {buscaVazia ? <p className="notice aviso">{buscaVazia}</p> : null}
+      {dataFiltrada && temRegistroDoDia ? (
+        <button className="btn" type="button" onClick={onDownload} disabled={baixandoPdf}>
+          {baixandoPdf ? "Baixando PDF…" : baixarLabel}
+        </button>
+      ) : null}
     </div>
   );
 }

@@ -679,6 +679,31 @@ table td:first-child {
   padding: 2px 0 2px 14px;
 }
 
+.date-search {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.date-search-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+}
+
+.date-search-form .field {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.date-search .btn,
+.date-search .btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .page-header .btn {
   text-decoration: none;
   display: inline-flex;
@@ -800,6 +825,11 @@ table td:first-child {
   .page-header .btn {
     width: 100%;
     justify-content: center;
+  }
+
+  .date-search .btn,
+  .date-search .btn-ghost {
+    width: 100%;
   }
 }
 

@@ -24,6 +24,10 @@ public class PatientRecordPdf {
   private static final Color RULE = new Color(0xbb, 0xbb, 0xbb);
 
   public byte[] render(String patientName, List<EvolutionNote> notesNewestFirst) {
+    return render(patientName, notesNewestFirst, null);
+  }
+
+  public byte[] render(String patientName, List<EvolutionNote> notesNewestFirst, String dayIso) {
     List<EvolutionNote> notes = notesNewestFirst == null ? List.of() : notesNewestFirst;
     try (PDDocument document = new PDDocument();
         ByteArrayOutputStream output = new ByteArrayOutputStream()) {
@@ -33,7 +37,14 @@ public class PatientRecordPdf {
       PDImageXObject logo = loadLogo(document);
 
       PageWriter writer =
-          new PageWriter(document, titleFont, bodyFont, bodyBold, logo, patientName == null ? "" : patientName);
+          new PageWriter(
+              document,
+              titleFont,
+              bodyFont,
+              bodyBold,
+              logo,
+              patientName == null ? "" : patientName,
+              dayIso);
       writer.startPage();
       if (notes.isEmpty()) {
         writer.writeMuted("Nenhuma evolução registrada ainda.");
@@ -73,6 +84,7 @@ public class PatientRecordPdf {
     private final PDType0Font bodyBold;
     private final PDImageXObject logo;
     private final String patientName;
+    private final String dayIso;
     private PDPageContentStream stream;
     private float y;
     private final float left;
@@ -85,13 +97,15 @@ public class PatientRecordPdf {
         PDType0Font bodyFont,
         PDType0Font bodyBold,
         PDImageXObject logo,
-        String patientName) {
+        String patientName,
+        String dayIso) {
       this.document = document;
       this.titleFont = titleFont;
       this.bodyFont = bodyFont;
       this.bodyBold = bodyBold;
       this.logo = logo;
       this.patientName = patientName;
+      this.dayIso = dayIso;
       this.left = 44f;
       this.right = PDRectangle.A4.getWidth() - 44f;
       this.bottom = 48f;
@@ -134,7 +148,11 @@ public class PatientRecordPdf {
 
       y = top - 96f;
       stream.setNonStrokingColor(INK);
-      drawText(stream, bodyBold, 10f, left, y, "HISTÓRICO DE EVOLUÇÃO");
+      String heading =
+          dayIso == null || dayIso.isBlank()
+              ? "HISTÓRICO DE EVOLUÇÃO"
+              : "EVOLUÇÃO DE " + formatDate(dayIso);
+      drawText(stream, bodyBold, 10f, left, y, heading);
       y -= 18f;
     }
 

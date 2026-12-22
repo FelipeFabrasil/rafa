@@ -158,10 +158,11 @@ public class StudioController {
   }
 
   @GetMapping("/patients/{id}/pilates-ficha.pdf")
-  public ResponseEntity<byte[]> pilatesSheet(@PathVariable long id) {
-    byte[] pdf = studio.pilatesSheetPdf(id);
+  public ResponseEntity<byte[]> pilatesSheet(
+      @PathVariable long id, @RequestParam(required = false) String date) {
+    byte[] pdf = studio.pilatesSheetPdf(id, date);
     ContentDisposition disposition =
-        ContentDisposition.attachment().filename(studio.pilatesSheetFilename(id)).build();
+        ContentDisposition.attachment().filename(studio.pilatesSheetFilename(id, date)).build();
     return ResponseEntity.ok()
         .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
         .contentType(MediaType.APPLICATION_PDF)
@@ -169,10 +170,11 @@ public class StudioController {
   }
 
   @GetMapping("/patients/{id}/prontuario.pdf")
-  public ResponseEntity<byte[]> patientRecord(@PathVariable long id) {
-    byte[] pdf = studio.patientRecordPdf(id);
+  public ResponseEntity<byte[]> patientRecord(
+      @PathVariable long id, @RequestParam(required = false) String date) {
+    byte[] pdf = studio.patientRecordPdf(id, date);
     ContentDisposition disposition =
-        ContentDisposition.attachment().filename(studio.patientRecordFilename(id)).build();
+        ContentDisposition.attachment().filename(studio.patientRecordFilename(id, date)).build();
     return ResponseEntity.ok()
         .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
         .contentType(MediaType.APPLICATION_PDF)

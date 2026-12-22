@@ -16,6 +16,8 @@ import br.rafapilates.repo.PatientRepository;
 import br.rafapilates.repo.PilatesEvolutionRepository;
 import br.rafapilates.web.ApiException;
 import java.text.Normalizer;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -211,47 +213,70 @@ public class StudioService {
   }
 
   public byte[] pilatesSheetPdf(long patientId) {
+    return pilatesSheetPdf(patientId, null);
+  }
+
+  public byte[] pilatesSheetPdf(long patientId, String date) {
     Patient patient = requirePatient(patientId);
     requireAlunoRecord(patient);
-    return pilatesSheetPdf.render(
-        patient.getName(), pilatesEvolutions.findByPatientIdOrderBySessionDateDescIdDesc(patientId));
+    if (date == null || date.isBlank()) {
+      return pilatesSheetPdf.render(
+          patient.getName(), pilatesEvolutions.findByPatientIdOrderBySessionDateDescIdDesc(patientId));
+    }
+    String day = requireIsoDate(date);
+    List<PilatesEvolution> sessions =
+        pilatesEvolutions.findByPatientIdAndSessionDateOrderByIdDesc(patientId, day);
+    if (sessions.isEmpty()) {
+      throw new ApiException(404, "Nenhuma sessão registrada em " + clock.formatDateBR(day) + ".");
+    }
+    return pilatesSheetPdf.render(patient.getName(), sessions);
   }
 
   public String pilatesSheetFilename(long patientId) {
+    return pilatesSheetFilename(patientId, null);
+  }
+
+  public String pilatesSheetFilename(long patientId, String date) {
     Patient patient = requirePatient(patientId);
     requireAlunoRecord(patient);
-    String slug =
-        Normalizer.normalize(patient.getName(), Normalizer.Form.NFD)
-            .replaceAll("\\p{M}+", "")
-            .toLowerCase(Locale.ROOT)
-            .replaceAll("[^a-z0-9]+", "-")
-            .replaceAll("(^-|-$)", "");
-    if (slug.isBlank()) {
-      slug = "aluno";
+    String slug = nameSlug(patient.getName(), "aluno");
+    if (date == null || date.isBlank()) {
+      return "ficha-evolucao-pilates-" + slug + ".pdf";
     }
-    return "ficha-evolucao-pilates-" + slug + ".pdf";
+    return "ficha-evolucao-pilates-" + slug + "-" + requireIsoDate(date) + ".pdf";
   }
 
   public byte[] patientRecordPdf(long patientId) {
+    return patientRecordPdf(patientId, null);
+  }
+
+  public byte[] patientRecordPdf(long patientId, String date) {
     Patient patient = requirePatient(patientId);
     requirePacienteRecord(patient);
-    return patientRecordPdf.render(
-        patient.getName(), notes.findByPatientIdOrderByRecordedAtDescIdDesc(patientId));
+    if (date == null || date.isBlank()) {
+      return patientRecordPdf.render(
+          patient.getName(), notes.findByPatientIdOrderByRecordedAtDescIdDesc(patientId));
+    }
+    String day = requireIsoDate(date);
+    List<EvolutionNote> dayNotes = notes.findByPatientIdAndRecordedAtOrderByIdDesc(patientId, day);
+    if (dayNotes.isEmpty()) {
+      throw new ApiException(404, "Nenhuma evolução registrada em " + clock.formatDateBR(day) + ".");
+    }
+    return patientRecordPdf.render(patient.getName(), dayNotes, day);
   }
 
   public String patientRecordFilename(long patientId) {
+    return patientRecordFilename(patientId, null);
+  }
+
+  public String patientRecordFilename(long patientId, String date) {
     Patient patient = requirePatient(patientId);
     requirePacienteRecord(patient);
-    String slug =
-        Normalizer.normalize(patient.getName(), Normalizer.Form.NFD)
-            .replaceAll("\\p{M}+", "")
-            .toLowerCase(Locale.ROOT)
-            .replaceAll("[^a-z0-9]+", "-")
-            .replaceAll("(^-|-$)", "");
-    if (slug.isBlank()) {
-      slug = "paciente";
+    String slug = nameSlug(patient.getName(), "paciente");
+    if (date == null || date.isBlank()) {
+      return "prontuario-" + slug + ".pdf";
     }
-    return "prontuario-" + slug + ".pdf";
+    return "prontuario-" + slug + "-" + requireIsoDate(date) + ".pdf";
   }
 
   public List<Map<String, Object>> listAppointments(String from, String to) {
@@ -560,6 +585,28 @@ public class StudioService {
 
   private Patient requirePatient(long id) {
     return patients.findById(id).orElseThrow(() -> new ApiException(404, "Cadastro não encontrado"));
+  }
+
+  private String requireIsoDate(String date) {
+    String value = date == null ? "" : date.trim();
+    if (value.isBlank()) {
+      throw new ApiException(400, "Informe a data");
+    }
+    try {
+      return LocalDate.parse(value).toString();
+    } catch (DateTimeParseException error) {
+      throw new ApiException(400, "Data inválida");
+    }
+  }
+
+  private String nameSlug(String name, String fallback) {
+    String slug =
+        Normalizer.normalize(name == null ? "" : name, Normalizer.Form.NFD)
+            .replaceAll("\\p{M}+", "")
+            .toLowerCase(Locale.ROOT)
+            .replaceAll("[^a-z0-9]+", "-")
+            .replaceAll("(^-|-$)", "");
+    return slug.isBlank() ? fallback : slug;
   }
 
   private void requirePacienteRecord(Patient patient) {
