@@ -150,6 +150,74 @@ class PilatesEvolutionTest {
   }
 
   @Test
+  void datedSheetKeepsOnlyThatDayAndFullPdfStaysComplete() throws Exception {
+    long aluno = createPerson("Iara Nunes", "aluno");
+    String day = "2026-12-12";
+    String other = "2026-12-11";
+
+    mvc.perform(
+            post("/api/patients/" + aluno + "/pilates-evolutions")
+                .cookie(session)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"sessionDate":"%s","entrada":["REFORMER","ALONG"],"saida":"Sessão do dia 12 com estabilidade.","therapistSignature":"Rafaela Mendes"}
+                    """
+                        .formatted(day)))
+        .andExpect(status().isOk());
+    mvc.perform(
+            post("/api/patients/" + aluno + "/pilates-evolutions")
+                .cookie(session)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"sessionDate":"%s","entrada":["SOLO"],"saida":"Sessão do dia 11 fora da busca.","therapistSignature":"Rafaela Mendes"}
+                    """
+                        .formatted(other)))
+        .andExpect(status().isOk());
+
+    MvcResult dated =
+        mvc.perform(get("/api/patients/" + aluno + "/pilates-ficha.pdf").param("date", day).cookie(session))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType("application/pdf"))
+            .andExpect(
+                header()
+                    .string(
+                        "Content-Disposition",
+                        org.hamcrest.Matchers.containsString("ficha-evolucao-pilates-iara-nunes-2026-12-12.pdf")))
+            .andReturn();
+    try (PDDocument document = Loader.loadPDF(dated.getResponse().getContentAsByteArray())) {
+      assertThat(document.getNumberOfPages()).isEqualTo(1);
+      String text = new PDFTextStripper().getText(document);
+      assertThat(text).contains("Iara Nunes");
+      assertThat(text).contains("Sessão do dia 12 com estabilidade.");
+      assertThat(text).contains("12/12/2026");
+      assertThat(text).contains("REFORMER");
+      assertThat(text).doesNotContain("Sessão do dia 11");
+      assertThat(text).doesNotContain("11/12/2026");
+    }
+
+    MvcResult full =
+        mvc.perform(get("/api/patients/" + aluno + "/pilates-ficha.pdf").cookie(session))
+            .andExpect(status().isOk())
+            .andExpect(
+                header()
+                    .string(
+                        "Content-Disposition",
+                        org.hamcrest.Matchers.containsString("ficha-evolucao-pilates-iara-nunes.pdf")))
+            .andReturn();
+    try (PDDocument document = Loader.loadPDF(full.getResponse().getContentAsByteArray())) {
+      String text = new PDFTextStripper().getText(document);
+      assertThat(text).contains("Sessão do dia 12 com estabilidade.");
+      assertThat(text).contains("Sessão do dia 11 fora da busca.");
+    }
+
+    mvc.perform(get("/api/patients/" + aluno + "/pilates-ficha.pdf").param("date", "2026-12-10").cookie(session))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.erro").value("Nenhuma sessão registrada em 10/12/2026."));
+  }
+
+  @Test
   void alunoWithoutSessionsStillGetsABlankSheet() throws Exception {
     long aluno = createPerson("Bruno Henrique Lima", "aluno");
     MvcResult pdf =

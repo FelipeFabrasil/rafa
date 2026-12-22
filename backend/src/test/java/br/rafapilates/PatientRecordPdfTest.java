@@ -91,6 +91,76 @@ class PatientRecordPdfTest {
   }
 
   @Test
+  void datedPdfKeepsOnlyThatDayAndFullPdfStaysComplete() throws Exception {
+    long paciente = createPerson("Helena Prado", "paciente");
+    String day = "2026-12-12";
+    String other = "2026-12-11";
+
+    mvc.perform(
+            post("/api/patients/" + paciente + "/notes")
+                .cookie(session)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"recordedAt":"%s","professional":"Rafaela Mendes","content":"Evolução do dia 12. Melhora da mobilidade cervical.","painLevel":3}
+                    """
+                        .formatted(day)))
+        .andExpect(status().isOk());
+    mvc.perform(
+            post("/api/patients/" + paciente + "/notes")
+                .cookie(session)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"recordedAt":"%s","professional":"Rafaela Mendes","content":"Evolução do dia 11, fora da busca.","painLevel":4}
+                    """
+                        .formatted(other)))
+        .andExpect(status().isOk());
+
+    MvcResult dated =
+        mvc.perform(get("/api/patients/" + paciente + "/prontuario.pdf").param("date", day).cookie(session))
+            .andExpect(status().isOk())
+            .andExpect(content().contentType("application/pdf"))
+            .andExpect(
+                header()
+                    .string(
+                        "Content-Disposition",
+                        org.hamcrest.Matchers.containsString("prontuario-helena-prado-2026-12-12.pdf")))
+            .andReturn();
+    try (PDDocument document = Loader.loadPDF(dated.getResponse().getContentAsByteArray())) {
+      String text = new PDFTextStripper().getText(document);
+      assertThat(text).contains("Helena Prado");
+      assertThat(text).contains("EVOLUÇÃO DE 12/12/2026");
+      assertThat(text).contains("Evolução do dia 12. Melhora da mobilidade cervical.");
+      assertThat(text).contains("Dor 3/10");
+      assertThat(text).doesNotContain("Evolução do dia 11");
+      assertThat(text).doesNotContain("HISTÓRICO DE EVOLUÇÃO");
+    }
+
+    MvcResult full =
+        mvc.perform(get("/api/patients/" + paciente + "/prontuario.pdf").cookie(session))
+            .andExpect(status().isOk())
+            .andExpect(
+                header()
+                    .string("Content-Disposition", org.hamcrest.Matchers.containsString("prontuario-helena-prado.pdf")))
+            .andReturn();
+    try (PDDocument document = Loader.loadPDF(full.getResponse().getContentAsByteArray())) {
+      String text = new PDFTextStripper().getText(document);
+      assertThat(text).contains("HISTÓRICO DE EVOLUÇÃO");
+      assertThat(text).contains("Evolução do dia 12. Melhora da mobilidade cervical.");
+      assertThat(text).contains("Evolução do dia 11, fora da busca.");
+    }
+
+    mvc.perform(get("/api/patients/" + paciente + "/prontuario.pdf").param("date", "2026-12-10").cookie(session))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.erro").value("Nenhuma evolução registrada em 10/12/2026."));
+
+    mvc.perform(get("/api/patients/" + paciente + "/prontuario.pdf").param("date", "12/12/2026").cookie(session))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.erro").value("Data inválida"));
+  }
+
+  @Test
   void pacienteWithoutNotesStillGetsNamedSheet() throws Exception {
     long paciente = createPerson("Camila Duarte", "paciente");
     MvcResult pdf =
