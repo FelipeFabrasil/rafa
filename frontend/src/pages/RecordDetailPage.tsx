@@ -114,14 +114,22 @@ export default function RecordDetailPage() {
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)/g, "");
-      await downloadFile(
-        `/api/patients/${patient.id}/pilates-ficha.pdf`,
-        `ficha-evolucao-pilates-${slug || "aluno"}.pdf`,
-      );
-      setOk("PDF da ficha baixado");
+      if (patient.kind === "aluno") {
+        await downloadFile(
+          `/api/patients/${patient.id}/pilates-ficha.pdf`,
+          `ficha-evolucao-pilates-${slug || "aluno"}.pdf`,
+        );
+        setOk("PDF da ficha baixado");
+      } else {
+        await downloadFile(
+          `/api/patients/${patient.id}/prontuario.pdf`,
+          `prontuario-${slug || "paciente"}.pdf`,
+        );
+        setOk("PDF do prontuário baixado");
+      }
       setErro("");
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível baixar a ficha.");
+      setErro(error instanceof Error ? error.message : "Não foi possível baixar o PDF.");
     } finally {
       setBaixandoPdf(false);
     }
@@ -146,11 +154,9 @@ export default function RecordDetailPage() {
                 : "Escolha se este cadastro é paciente ou aluno. O prontuário clínico continua disponível até a classificação."}
           </p>
         </div>
-        {aluno ? (
-          <button className="btn" type="button" onClick={baixarFichaPdf} disabled={baixandoPdf}>
-            {baixandoPdf ? "Baixando PDF…" : "Baixar PDF da ficha"}
-          </button>
-        ) : null}
+        <button className="btn" type="button" onClick={baixarFichaPdf} disabled={baixandoPdf}>
+          {baixandoPdf ? "Baixando PDF…" : aluno ? "Baixar PDF da ficha" : "Baixar PDF do prontuário"}
+        </button>
       </div>
       {ok ? <p className="notice ok">{ok}</p> : null}
       {erro ? <p className="notice erro">{erro}</p> : null}
