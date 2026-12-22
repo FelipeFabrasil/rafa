@@ -37,6 +37,8 @@ public class Appointment {
   @Column(nullable = false)
   private String updatedAt;
 
+  private String bookedAt;
+
   public Long getId() {
     return id;
   }
@@ -103,5 +105,13 @@ public class Appointment {
 
   public void setUpdatedAt(String updatedAt) {
     this.updatedAt = updatedAt;
+  }
+
+  public String getBookedAt() {
+    return bookedAt;
+  }
+
+  public void setBookedAt(String bookedAt) {
+    this.bookedAt = bookedAt;
   }
 }

@@ -7,4 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
   List<Appointment> findByStartsAtGreaterThanEqualAndStartsAtLessThanOrderByStartsAtAsc(
       String startInclusive, String endExclusive);
+
+  List<Appointment> findByStatusAndStartsAtGreaterThanAndStartsAtLessThanEqualOrderByStartsAtAsc(
+      String status, String startExclusive, String endInclusive);
 }

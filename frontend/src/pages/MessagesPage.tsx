@@ -275,7 +275,7 @@ export default function MessagesPage() {
         <div>
           <p className="eyebrow">WhatsApp</p>
           <h1>Mensagens</h1>
-          <p className="lead muted">Confirmações de horário e lembretes de mensalidade enviados pela Evolution API.</p>
+          <p className="lead muted">Confirmações de horário, lembretes 24 horas antes da aula e lembretes de mensalidade enviados pela Evolution API.</p>
         </div>
       </div>
       {aviso ? <p className="notice aviso">{aviso}</p> : null}
@@ -303,7 +303,7 @@ export default function MessagesPage() {
 
         {connected ? (
           <div className="stack">
-            <p>WhatsApp conectado. Os avisos de agenda e mensalidade saem por este número.</p>
+            <p>WhatsApp conectado. Os avisos de agenda, o lembrete de 24 horas e os avisos de mensalidade saem por este número.</p>
             {connectedPhone ? <p className="whatsapp-phone">{connectedPhone}</p> : null}
             <button className="btn-ghost" type="button" onClick={disconnect} disabled={busy}>
               Desconectar

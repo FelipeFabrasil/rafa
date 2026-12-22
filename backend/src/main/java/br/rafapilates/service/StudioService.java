@@ -161,6 +161,7 @@ public class StudioService {
     appointment.setNotes(blankToNull(text(body, "notes")));
     appointment.setCreatedAt(now);
     appointment.setUpdatedAt(now);
+    appointment.setBookedAt(now);
     appointments.save(appointment);
 
     MessageService.DispatchResult sent = messageService.notifyAppointment(appointment, patient, false);
@@ -190,7 +191,9 @@ public class StudioService {
     }
     appointment.setStartsAt(date + "T" + time.substring(0, Math.min(5, time.length())));
     appointment.setStatus("agendado");
-    appointment.setUpdatedAt(clock.nowLocalDateTime());
+    String now = clock.nowLocalDateTime();
+    appointment.setUpdatedAt(now);
+    appointment.setBookedAt(now);
     appointments.save(appointment);
 
     Patient patient = requirePatient(appointment.getPatientId());
@@ -321,7 +324,14 @@ public class StudioService {
               .findById(log.getAppointmentId())
               .orElseThrow(() -> new ApiException(404, "Agendamento não encontrado"));
       Patient patient = requirePatient(appointment.getPatientId());
-      messageService.notifyAppointment(appointment, patient, "reagendamento".equals(log.getKind()));
+      if ("lembrete_horario".equals(log.getKind())) {
+        if (!MessageService.appointmentReminderDedupeKey(appointment).equals(log.getDedupeKey())) {
+          return Map.of("aviso", "Este lembrete era de um horário anterior. O lembrete atual segue a nova data.");
+        }
+        messageService.retryAppointmentReminder(appointment, patient);
+      } else {
+        messageService.notifyAppointment(appointment, patient, "reagendamento".equals(log.getKind()));
+      }
     } else {
       messageService.runFeeReminders();
     }

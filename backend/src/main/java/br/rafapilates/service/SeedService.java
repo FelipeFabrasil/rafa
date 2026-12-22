@@ -163,6 +163,7 @@ public class SeedService {
     appointment.setNotes(notesText);
     appointment.setCreatedAt(created);
     appointment.setUpdatedAt(created);
+    appointment.setBookedAt(created);
     appointments.save(appointment);
   }
 

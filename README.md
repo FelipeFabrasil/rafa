@@ -9,7 +9,7 @@ Cobre agenda, prontuário, mensalidades e mensagens automáticas de WhatsApp pel
 - **Agenda:** cria, remarca e cancela horários, com visão por dia e por semana.
 - **Prontuário:** anamnese e evolução clínica de cada paciente ao longo do tempo.
 - **Financeiro:** mensalidades com vencimento, valores em aberto, pagos e atrasados.
-- **Mensagens:** ao agendar ou remarcar um horário, e quando uma mensalidade está perto de vencer ou já venceu, o sistema tenta enviar WhatsApp pela Evolution API.
+- **Mensagens:** ao agendar ou remarcar um horário, cerca de 24 horas antes da aula, e quando uma mensalidade está perto de vencer ou já venceu, o sistema tenta enviar WhatsApp pela Evolution API.
 
 Se a Evolution API não estiver configurada, agenda, prontuário e financeiro continuam funcionando. A falha do envio aparece na tela e no histórico de mensagens.
 
@@ -59,7 +59,7 @@ Nenhuma chave fica no código. O envio usa `POST {EVOLUTION_BASE_URL}/message/se
 
 Na tela **Mensagens**, a equipe conecta o WhatsApp da instância `EVOLUTION_INSTANCE`: status, QR, código por número e desconectar. A API autenticada fica em `/api/whatsapp/status`, `/api/whatsapp/qr`, `/api/whatsapp/pairing-code` e `/api/whatsapp/disconnect`. Essas rotas só operam a instância do ambiente e não devolvem a chave.
 
-Os lembretes de mensalidade rodam ao iniciar o servidor, a cada 15 minutos, e também pelo botão em **Mensagens**.
+Os lembretes de mensalidade e o lembrete de horário (cerca de 24 horas antes da aula) rodam ao iniciar o servidor e a cada 15 minutos. O botão em **Mensagens** processa os lembretes de mensalidade.
 
 ### Mock local, sem credenciais reais
 
@@ -82,4 +82,4 @@ cd backend
 mvn test
 ```
 
-Os testes cobrem login, agenda, remarcação, cancelamento, evolução no prontuário, situação das mensalidades e falha segura sem credenciais da Evolution API.
+Os testes cobrem login, agenda, remarcação, cancelamento, evolução no prontuário, situação das mensalidades, o lembrete de 24 horas e falha segura sem credenciais da Evolution API.

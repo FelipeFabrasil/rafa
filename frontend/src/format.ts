@@ -148,5 +148,6 @@ export const messageKindLabel: Record<string, string> = {
   agendamento: "Agendamento",
   reagendamento: "Reagendamento",
   lembrete_vencimento: "Lembrete de vencimento",
+  lembrete_horario: "Lembrete de horário",
   cobranca_vencimento: "Cobrança de mensalidade",
 };
