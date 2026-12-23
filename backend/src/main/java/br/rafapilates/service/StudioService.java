@@ -130,8 +130,11 @@ public class StudioService {
 
     double amount = number(body.get("mensalidade"), 320);
     int dueDay = clampDueDay(number(body.get("vencimento"), 10));
-    String competence = clock.currentCompetence();
-    createFeeIfMissing(patient.getId(), competence, (int) Math.round(amount * 100), competence + "-" + pad(dueDay));
+    createCadastroFee(
+        patient.getId(),
+        (int) Math.round(amount * 100),
+        dueDay,
+        flag(body.get("mensalidadePaga")));
     return patientView(patient);
   }
 
@@ -414,8 +417,12 @@ public class StudioService {
     int dueDay = clampDueDay(number(body.get("dueDay"), 10));
     double amount = number(body.get("amount"), 320);
     String due = competence + "-" + pad(dueDay);
+    String today = clock.todayISO();
     int created = 0;
     for (Patient patient : patients.findByStatusOrderByNameAsc("ativo")) {
+      if (skipOverdueGenerate(patient, competence, due, today)) {
+        continue;
+      }
       if (createFeeIfMissing(patient.getId(), competence, (int) Math.round(amount * 100), due)) {
         created += 1;
       }
@@ -568,7 +575,46 @@ public class StudioService {
     return "pendente";
   }
 
+  private void createCadastroFee(Long patientId, int amountCents, int dueDay, boolean monthPaid) {
+    String today = clock.todayISO();
+    String competence = clock.currentCompetence();
+    String dueThisMonth = competence + "-" + pad(dueDay);
+    if (monthPaid) {
+      createFeeIfMissing(patientId, competence, amountCents, dueThisMonth, "pago", clock.nowLocalDateTime());
+      return;
+    }
+    if (dueThisMonth.compareTo(today) < 0) {
+      String nextCompetence = nextCompetence(competence);
+      createFeeIfMissing(patientId, nextCompetence, amountCents, nextCompetence + "-" + pad(dueDay));
+      return;
+    }
+    createFeeIfMissing(patientId, competence, amountCents, dueThisMonth);
+  }
+
+  private boolean skipOverdueGenerate(Patient patient, String competence, String due, String today) {
+    if (due.compareTo(today) >= 0) {
+      return false;
+    }
+    if (fees.findByPatientIdAndCompetence(patient.getId(), competence).isPresent()) {
+      return false;
+    }
+    String createdDate =
+        patient.getCreatedAt() == null || patient.getCreatedAt().length() < 10
+            ? ""
+            : patient.getCreatedAt().substring(0, 10);
+    return createdDate.compareTo(due) > 0;
+  }
+
+  private String nextCompetence(String competence) {
+    return LocalDate.parse(competence + "-01").plusMonths(1).toString().substring(0, 7);
+  }
+
   private boolean createFeeIfMissing(Long patientId, String competence, int amountCents, String due) {
+    return createFeeIfMissing(patientId, competence, amountCents, due, "pendente", null);
+  }
+
+  private boolean createFeeIfMissing(
+      Long patientId, String competence, int amountCents, String due, String status, String paidAt) {
     if (fees.findByPatientIdAndCompetence(patientId, competence).isPresent()) {
       return false;
     }
@@ -577,7 +623,8 @@ public class StudioService {
     fee.setCompetence(competence);
     fee.setAmountCents(amountCents);
     fee.setDueDate(due);
-    fee.setStatus("pendente");
+    fee.setStatus(status);
+    fee.setPaidAt(paidAt);
     fee.setCreatedAt(clock.nowLocalDateTime());
     fees.save(fee);
     return true;
@@ -782,6 +829,20 @@ public class StudioService {
 
   private String blankToNull(String value) {
     return value == null || value.isBlank() ? null : value;
+  }
+
+  private boolean flag(Object value) {
+    if (value instanceof Boolean bool) {
+      return bool;
+    }
+    if (value == null) {
+      return false;
+    }
+    String text = String.valueOf(value).trim();
+    return "true".equalsIgnoreCase(text)
+        || "on".equalsIgnoreCase(text)
+        || "1".equals(text)
+        || "sim".equalsIgnoreCase(text);
   }
 
   private double number(Object value, double fallback) {

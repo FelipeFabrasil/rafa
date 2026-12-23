@@ -151,7 +151,18 @@ class StudioFlowTest {
   }
 
   private void adjustFee(long patientId, String competence, String dueDate, boolean pago) {
-    MonthlyFee fee = fees.findByPatientIdAndCompetence(patientId, competence).orElseThrow();
+    MonthlyFee fee =
+        fees.findByPatientIdAndCompetence(patientId, competence)
+            .orElseGet(
+                () -> {
+                  MonthlyFee created = new MonthlyFee();
+                  created.setPatientId(patientId);
+                  created.setCompetence(competence);
+                  created.setAmountCents(32000);
+                  created.setStatus("pendente");
+                  created.setCreatedAt(clock.nowLocalDateTime());
+                  return created;
+                });
     fee.setDueDate(dueDate);
     if (pago) {
       fee.setStatus("pago");
