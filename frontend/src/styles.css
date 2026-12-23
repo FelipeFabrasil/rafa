@@ -480,6 +480,40 @@ ol {
   padding-right: 48px;
 }
 
+.cadastro-due-help {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.cadastro-due-help strong {
+  color: var(--sage-dark);
+  font-weight: 700;
+}
+
+.cadastro-paid {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cadastro-paid.on {
+  border-color: var(--sage);
+  background: #e7f4f3;
+}
+
+.cadastro-paid input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--sage);
+}
+
 .stack {
   display: grid;
   gap: 12px;
