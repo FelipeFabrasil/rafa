@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { api, Fee } from "../api";
+import { api, Fee, FeeDraft } from "../api";
+import GenerateFeesReview, { FeeDraftItem } from "./GenerateFeesReview";
 import { competenceLabel, currentCompetence, feeLabels, formatDateBR, formatMoney, personKindText } from "../format";
 
 const filters = [
@@ -24,6 +25,7 @@ export default function FinancePage() {
   const [fees, setFees] = useState<Fee[]>([]);
   const [ok, setOk] = useState("");
   const [erro, setErro] = useState("");
+  const [draft, setDraft] = useState<FeeDraft | null>(null);
 
   async function load() {
     setFees(await api<Fee[]>("/api/fees"));
@@ -56,24 +58,30 @@ export default function FinancePage() {
     await load();
   }
 
-  async function generate(event: FormEvent<HTMLFormElement>) {
+  async function openDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const competence = String(new FormData(event.currentTarget).get("competence") ?? "");
     try {
-      const result = await api<{ aviso: string }>("/api/fees/generate", {
-        method: "POST",
-        body: JSON.stringify({
-          competence: String(form.get("competence") ?? ""),
-          dueDay: Number(form.get("dueDay")),
-          amount: String(form.get("amount") ?? "320"),
-        }),
-      });
-      setOk(result.aviso);
+      setDraft(await api<FeeDraft>(`/api/fees/generate/preview?competence=${encodeURIComponent(competence)}`));
+      setOk("");
       setErro("");
-      await load();
+      window.scrollTo(0, 0);
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível gerar.");
+      setErro(error instanceof Error ? error.message : "Não foi possível montar a lista.");
     }
+  }
+
+  async function generate(items: FeeDraftItem[]) {
+    if (!draft) return;
+    const result = await api<{ aviso: string }>("/api/fees/generate", {
+      method: "POST",
+      body: JSON.stringify({ competence: draft.competence, items }),
+    });
+    setDraft(null);
+    setOk(result.aviso);
+    setErro("");
+    window.scrollTo(0, 0);
+    await load().catch((error: Error) => setErro(error.message));
   }
 
   return (
@@ -88,127 +96,127 @@ export default function FinancePage() {
       {ok ? <p className="notice ok">{ok}</p> : null}
       {erro ? <p className="notice erro">{erro}</p> : null}
 
-      <div className="stats">
-        <section className="card stat">
-          <p className="muted">Em aberto</p>
-          <strong>{formatMoney(sum())}</strong>
-        </section>
-        <section className="card stat alert">
-          <p className="muted">Atrasado</p>
-          <strong>{formatMoney(sum("atrasado"))}</strong>
-        </section>
-        <section className="card stat">
-          <p className="muted">Vence em breve</p>
-          <strong>{formatMoney(sum("vence_em_breve"))}</strong>
-        </section>
-        <section className="card stat">
-          <p className="muted">Recebido</p>
-          <strong>{formatMoney(sum("pago"))}</strong>
-        </section>
-      </div>
-
-      <div className="toolbar" style={{ marginTop: 18 }}>
-        {filters.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`chip ${filtro === item.id ? "active" : ""}`}
-            onClick={() => setParams({ filtro: item.id })}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="finance-layout">
-        <section className="card">
-          <ul className="fee-cards">
-            {visible.map((fee) => (
-              <li key={`card-${fee.id}`} className="fee-card">
-                <div className="section-head">
-                  <strong>{fee.patientName}</strong>
-                  <span className="muted"> · {personKindText(fee.patientKind)}</span>
-                  <span className={`badge ${tones[fee.viewStatus]}`}>{feeLabels[fee.viewStatus]}</span>
-                </div>
-                <p className="muted">
-                  {competenceLabel(fee.competence)} · vence {formatDateBR(fee.dueDate)} · {formatMoney(fee.amountCents)}
-                </p>
-                {fee.status === "pago" ? (
-                  <button className="btn-ghost" type="button" onClick={() => reopen(fee.id)}>
-                    Reabrir
-                  </button>
-                ) : (
-                  <button className="btn-ghost" type="button" onClick={() => markPaid(fee.id)}>
-                    Marcar pago
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-          <div className="table-wrap fee-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>Cadastro</th>
-                  <th>Competência</th>
-                  <th>Vencimento</th>
-                  <th>Valor</th>
-                  <th>Situação</th>
-                  <th>Ação</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((fee) => (
-                  <tr key={fee.id}>
-                    <td>
-                      {fee.patientName} · {personKindText(fee.patientKind)}
-                    </td>
-                    <td>{competenceLabel(fee.competence)}</td>
-                    <td>{formatDateBR(fee.dueDate)}</td>
-                    <td>{formatMoney(fee.amountCents)}</td>
-                    <td>
-                      <span className={`badge ${tones[fee.viewStatus]}`}>{feeLabels[fee.viewStatus]}</span>
-                    </td>
-                    <td>
-                      {fee.status === "pago" ? (
-                        <button className="btn-ghost" type="button" onClick={() => reopen(fee.id)}>
-                          Reabrir
-                        </button>
-                      ) : (
-                        <button className="btn-ghost" type="button" onClick={() => markPaid(fee.id)}>
-                          Marcar pago
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {draft ? (
+        <GenerateFeesReview draft={draft} onCancel={() => setDraft(null)} onConfirm={generate} />
+      ) : (
+        <>
+          <div className="stats">
+            <section className="card stat">
+              <p className="muted">Em aberto</p>
+              <strong>{formatMoney(sum())}</strong>
+            </section>
+            <section className="card stat alert">
+              <p className="muted">Atrasado</p>
+              <strong>{formatMoney(sum("atrasado"))}</strong>
+            </section>
+            <section className="card stat">
+              <p className="muted">Vence em breve</p>
+              <strong>{formatMoney(sum("vence_em_breve"))}</strong>
+            </section>
+            <section className="card stat">
+              <p className="muted">Recebido</p>
+              <strong>{formatMoney(sum("pago"))}</strong>
+            </section>
           </div>
-        </section>
 
-        <section className="card">
-          <h2>Gerar mensalidades</h2>
-          <form className="stack" onSubmit={generate}>
-            <label className="field">
-              <span>Competência</span>
-              <input type="month" name="competence" defaultValue={currentCompetence()} />
-            </label>
-            <label className="field">
-              <span>Dia de vencimento</span>
-              <input type="number" name="dueDay" min={1} max={28} defaultValue={10} />
-            </label>
-            <label className="field">
-              <span>Valor (R$)</span>
-              <input name="amount" defaultValue="320" />
-            </label>
-            <button className="btn" type="submit">
-              Gerar para ativos
-            </button>
-          </form>
-          <p className="muted">Cadastros que já têm mensalidade nesta competência não são duplicados.</p>
-        </section>
-      </div>
+          <div className="toolbar" style={{ marginTop: 18 }}>
+            {filters.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`chip ${filtro === item.id ? "active" : ""}`}
+                onClick={() => setParams({ filtro: item.id })}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="finance-layout">
+            <section className="card">
+              <ul className="fee-cards">
+                {visible.map((fee) => (
+                  <li key={`card-${fee.id}`} className="fee-card">
+                    <div className="section-head">
+                      <strong>{fee.patientName}</strong>
+                      <span className="muted"> · {personKindText(fee.patientKind)}</span>
+                      <span className={`badge ${tones[fee.viewStatus]}`}>{feeLabels[fee.viewStatus]}</span>
+                    </div>
+                    <p className="muted">
+                      {competenceLabel(fee.competence)} · vence {formatDateBR(fee.dueDate)} · {formatMoney(fee.amountCents)}
+                    </p>
+                    {fee.status === "pago" ? (
+                      <button className="btn-ghost" type="button" onClick={() => reopen(fee.id)}>
+                        Reabrir
+                      </button>
+                    ) : (
+                      <button className="btn-ghost" type="button" onClick={() => markPaid(fee.id)}>
+                        Marcar pago
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <div className="table-wrap fee-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Cadastro</th>
+                      <th>Competência</th>
+                      <th>Vencimento</th>
+                      <th>Valor</th>
+                      <th>Situação</th>
+                      <th>Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visible.map((fee) => (
+                      <tr key={fee.id}>
+                        <td>
+                          {fee.patientName} · {personKindText(fee.patientKind)}
+                        </td>
+                        <td>{competenceLabel(fee.competence)}</td>
+                        <td>{formatDateBR(fee.dueDate)}</td>
+                        <td>{formatMoney(fee.amountCents)}</td>
+                        <td>
+                          <span className={`badge ${tones[fee.viewStatus]}`}>{feeLabels[fee.viewStatus]}</span>
+                        </td>
+                        <td>
+                          {fee.status === "pago" ? (
+                            <button className="btn-ghost" type="button" onClick={() => reopen(fee.id)}>
+                              Reabrir
+                            </button>
+                          ) : (
+                            <button className="btn-ghost" type="button" onClick={() => markPaid(fee.id)}>
+                              Marcar pago
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section className="card">
+              <h2>Gerar mensalidades</h2>
+              <form className="stack" onSubmit={openDraft}>
+                <label className="field">
+                  <span>Mês</span>
+                  <input type="month" name="competence" defaultValue={currentCompetence()} required />
+                </label>
+                <button className="btn" type="submit">
+                  Ver lista
+                </button>
+              </form>
+              <p className="muted">
+                Cada pessoa entra com o valor e o dia da última mensalidade dela. Você confere a lista antes de gerar.
+              </p>
+            </section>
+          </div>
+        </>
+      )}
     </div>
   );
 }

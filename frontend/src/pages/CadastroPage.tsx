@@ -2,7 +2,7 @@ import { FormEvent, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, Patient } from "../api";
 import PhoneField, { isPhoneError } from "../PhoneField";
-import { formatDateBR, todayISO } from "../format";
+import { formatDateBR, parseMoneyCents, todayISO } from "../format";
 
 function clampDueDay(value: string): number | null {
   const day = Number(value);
@@ -121,7 +121,15 @@ export default function CadastroPage() {
           </label>
           <label className="field">
             <span>Mensalidade (R$)</span>
-            <input name="mensalidade" defaultValue="320" />
+            <input
+              name="mensalidade"
+              defaultValue="320"
+              onChange={(event) =>
+                event.target.setCustomValidity(
+                  parseMoneyCents(event.target.value) === null ? "Informe um valor, por exemplo 320,00." : "",
+                )
+              }
+            />
           </label>
           <label className="field">
             <span>Dia de vencimento</span>

@@ -218,3 +218,11 @@ export function humanWhatsAppError(error: string | null | undefined) {
   }
   return text;
 }
+
+/** Lê valores em reais como a equipe digita. O servidor usa a mesma regra em MoneyInput. */
+export function parseMoneyCents(text: string): number | null {
+  const value = text.replace(/R\$|\s/gi, "");
+  const match = value.match(/^(\d{1,6}|\d{1,3}\.\d{3})(?:,(\d{1,2}))?$/) ?? value.match(/^(\d{1,6})\.(\d{1,2})$/);
+  if (!match) return null;
+  return Number(match[1].replace(".", "")) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+}

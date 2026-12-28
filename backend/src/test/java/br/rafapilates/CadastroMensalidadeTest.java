@@ -76,9 +76,9 @@ class CadastroMensalidadeTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
-                    {"competence":"%s","dueDay":%d,"amount":320}
+                    {"competence":"%s","items":[{"patientId":%d,"amountCents":32000,"dueDay":%d}]}
                     """
-                        .formatted(clock.currentCompetence(), dueDay)))
+                        .formatted(clock.currentCompetence(), patientId, dueDay)))
         .andExpect(status().isOk());
     assertThat(fees.findByPatientIdAndCompetence(patientId, clock.currentCompetence())).isEmpty();
 

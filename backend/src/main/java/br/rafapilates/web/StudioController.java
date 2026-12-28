@@ -219,6 +219,11 @@ public class StudioController {
     return studio.reopenFee(id);
   }
 
+  @GetMapping("/fees/generate/preview")
+  public Map<String, Object> generatePreview(@RequestParam(defaultValue = "") String competence) {
+    return studio.feeDraft(competence);
+  }
+
   @PostMapping("/fees/generate")
   public Map<String, Object> generate(@RequestBody Map<String, Object> body) {
     return studio.generateFees(body);
