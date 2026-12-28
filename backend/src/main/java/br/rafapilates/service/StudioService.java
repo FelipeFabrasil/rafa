@@ -116,6 +116,7 @@ public class StudioService {
     if (name.isBlank() || phone.isBlank()) {
       throw new ApiException(400, "Informe nome e telefone");
     }
+    requirePhoneWithDdd(phone);
     String kind = parsePersonKind(text(body, "kind"), true);
     Patient patient = new Patient();
     patient.setName(name);
@@ -142,7 +143,12 @@ public class StudioService {
   public Map<String, Object> updatePatient(long id, Map<String, Object> body) {
     Patient patient = requirePatient(id);
     if (!text(body, "name").isBlank()) patient.setName(text(body, "name"));
-    if (!text(body, "phone").isBlank()) patient.setPhone(text(body, "phone"));
+    String phone = text(body, "phone");
+    // Cadastros antigos podem ter telefone sem DDD e ainda precisam ser editados.
+    if (!phone.isBlank() && !phone.equals(patient.getPhone().trim())) {
+      requirePhoneWithDdd(phone);
+      patient.setPhone(phone);
+    }
     patient.setEmail(blankToNull(text(body, "email")));
     patient.setBirthDate(blankToNull(text(body, "birthDate")));
     patient.setAnamnesis(blankToNull(text(body, "anamnesis")));
@@ -632,6 +638,12 @@ public class StudioService {
 
   private Patient requirePatient(long id) {
     return patients.findById(id).orElseThrow(() -> new ApiException(404, "Cadastro não encontrado"));
+  }
+
+  private void requirePhoneWithDdd(String phone) {
+    if (!PhoneNumbers.isValidForCadastro(phone)) {
+      throw new ApiException(400, "Informe o WhatsApp com DDD, por exemplo 11 97000-0000.");
+    }
   }
 
   private String requireIsoDate(String date) {

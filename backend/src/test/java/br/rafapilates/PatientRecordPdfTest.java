@@ -214,9 +214,9 @@ class PatientRecordPdfTest {
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(
                         """
-                        {"name":"%s","phone":"1191111%s","kind":"%s"}
+                        {"name":"%s","phone":"1191111%04d","kind":"%s"}
                         """
-                            .formatted(name, String.valueOf(System.nanoTime()).substring(8), kind)))
+                            .formatted(name, System.nanoTime() % 10_000, kind)))
             .andExpect(status().isOk())
             .andReturn();
     return mapper.readTree(created.getResponse().getContentAsString()).path("id").asLong();
