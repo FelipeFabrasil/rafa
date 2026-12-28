@@ -1,6 +1,7 @@
 import { FormEvent, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, Patient } from "../api";
+import PhoneField, { isPhoneError } from "../PhoneField";
 import { formatDateBR, todayISO } from "../format";
 
 function clampDueDay(value: string): number | null {
@@ -34,6 +35,7 @@ function dueHelpText(today: string, dueDay: number | null, monthPaid: boolean): 
 export default function CadastroPage() {
   const navigate = useNavigate();
   const [erro, setErro] = useState("");
+  const [erroTelefone, setErroTelefone] = useState("");
   const [vencimento, setVencimento] = useState("10");
   const [mensalidadePaga, setMensalidadePaga] = useState(false);
   const today = todayISO();
@@ -47,6 +49,8 @@ export default function CadastroPage() {
   async function createPatient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    setErro("");
+    setErroTelefone("");
     try {
       const created = await api<Patient>("/api/patients", {
         method: "POST",
@@ -64,7 +68,9 @@ export default function CadastroPage() {
       });
       navigate(`/pacientes/${created.id}`);
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível cadastrar.");
+      const message = error instanceof Error ? error.message : "Não foi possível cadastrar.";
+      if (isPhoneError(message)) setErroTelefone(message);
+      else setErro(message);
     }
   }
 
@@ -100,10 +106,7 @@ export default function CadastroPage() {
             <span>Nome</span>
             <input name="name" required />
           </label>
-          <label className="field">
-            <span>WhatsApp</span>
-            <input name="phone" placeholder="11900000000" required />
-          </label>
+          <PhoneField error={erroTelefone} onChange={() => setErroTelefone("")} required />
           <label className="field">
             <span>E-mail</span>
             <input name="email" type="email" />

@@ -237,9 +237,9 @@ class BookingRulesTest {
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(
                         """
-                        {"name":"%s","phone":"1190000%s","kind":"%s"}
+                        {"name":"%s","phone":"1190000%04d","kind":"%s"}
                         """
-                            .formatted(name, String.valueOf(System.nanoTime()).substring(8), kind)))
+                            .formatted(name, System.nanoTime() % 10_000, kind)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.kind").value(kind))
             .andReturn();

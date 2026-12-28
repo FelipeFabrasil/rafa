@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api, downloadFile, EvolutionNote, Patient, PilatesEvolution } from "../api";
+import PhoneField, { isPhoneError } from "../PhoneField";
 import { formatDateBR, personKindText, pilatesEntradaLabel, pilatesEntradaOptions, todayISO } from "../format";
 
 function noteOnDate(note: EvolutionNote, date: string) {
@@ -19,6 +20,7 @@ export default function RecordDetailPage() {
   const [entrada, setEntrada] = useState<string[]>([]);
   const [ok, setOk] = useState("");
   const [erro, setErro] = useState("");
+  const [erroTelefone, setErroTelefone] = useState("");
   const [baixandoPdf, setBaixandoPdf] = useState(false);
   const [dataBusca, setDataBusca] = useState("");
   const [dataFiltrada, setDataFiltrada] = useState<string | null>(null);
@@ -49,6 +51,9 @@ export default function RecordDetailPage() {
   async function saveRecord(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    setOk("");
+    setErro("");
+    setErroTelefone("");
     try {
       await api(`/api/patients/${id}`, {
         method: "PUT",
@@ -63,10 +68,11 @@ export default function RecordDetailPage() {
         }),
       });
       setOk("Cadastro atualizado");
-      setErro("");
       await load();
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível salvar.");
+      const message = error instanceof Error ? error.message : "Não foi possível salvar.";
+      if (isPhoneError(message)) setErroTelefone(message);
+      else setErro(message);
     }
   }
 
@@ -268,10 +274,11 @@ export default function RecordDetailPage() {
               <span>Nome</span>
               <input name="name" defaultValue={patient.name} />
             </label>
-            <label className="field">
-              <span>WhatsApp</span>
-              <input name="phone" defaultValue={patient.phone} />
-            </label>
+            <PhoneField
+              error={erroTelefone}
+              onChange={() => setErroTelefone("")}
+              defaultValue={patient.phone}
+            />
             <label className="field">
               <span>E-mail</span>
               <input name="email" defaultValue={patient.email ?? ""} />
