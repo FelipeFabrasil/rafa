@@ -106,6 +106,24 @@ export type Fee = {
   viewStatus: "pago" | "pendente" | "vence_em_breve" | "atrasado";
 };
 
+export type FeeDraftRow = {
+  patientId: number;
+  patientName: string;
+  patientKind?: PersonKind | null;
+  registeredAt: string;
+  amountCents?: number;
+  dueDay?: number;
+  hasLaterFee: boolean;
+};
+
+export type FeeDraft = {
+  competence: string;
+  today: string;
+  reminderDays: number;
+  rows: FeeDraftRow[];
+  alreadyCharged: string[];
+};
+
 export type MessageLog = {
   id: number;
   kind: string;

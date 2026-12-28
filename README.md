@@ -10,7 +10,7 @@ Cobre agenda, prontuário, mensalidades e mensagens automáticas de WhatsApp pel
 - **Cadastro:** tela só para registrar a pessoa. O cadastro novo exige escolher paciente (fisioterapia) ou aluno (pilates) e informar o WhatsApp com DDD. Na edição, o DDD só é conferido quando o telefone muda.
 - **Pacientes e alunos:** lista de quem já está cadastrado. Cada pessoa aparece como paciente ou aluno. Cadastros antigos sem tipo ficam fora da lista até a equipe escolher o tipo. O sistema não inventa o tipo.
 - **Prontuário:** anamnese e evolução clínica do paciente. No prontuário do paciente dá para baixar o PDF com o nome e as evoluções já salvas. O aluno usa a ficha de evolução diária de Pilates, com histórico sem limite de sessões. Na ficha do aluno dá para baixar o PDF da ficha, com até três sessões por página. No histórico do paciente e do aluno dá para buscar uma data, ver o registro daquele dia e baixar o PDF só dessa data. Se não houver registro, a tela avisa. O PDF do histórico completo continua disponível.
-- **Financeiro:** mensalidades com vencimento, valores em aberto, pagos e atrasados.
+- **Financeiro:** mensalidades com vencimento, valores em aberto, pagos e atrasados. Para gerar um mês, a equipe confere uma lista com o valor e o dia de cada pessoa, tirados da última mensalidade dela. O valor alterado na lista passa a valer para os meses seguintes.
 - **Mensagens:** ao agendar ou remarcar um horário, cerca de 24 horas antes da aula, e quando uma mensalidade está perto de vencer ou já venceu, o sistema tenta enviar WhatsApp pela Evolution API.
 
 Se a Evolution API não estiver configurada, agenda, prontuário e financeiro continuam funcionando. A falha do envio aparece na tela e no histórico de mensagens.

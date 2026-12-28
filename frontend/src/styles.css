@@ -685,6 +685,149 @@ th {
   margin: 8px 0 12px;
 }
 
+.gerar-lead {
+  margin: -6px 0 14px;
+  max-width: 46rem;
+}
+
+.gerar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px 90px 210px;
+  gap: 4px 16px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.gerar-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.gerar-person input {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--sage);
+}
+
+.gerar-person small {
+  display: block;
+}
+
+.gerar-row.off strong {
+  color: var(--muted);
+}
+
+.gerar-row .field > span {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.gerar-row .field input {
+  padding: 8px 10px;
+}
+
+.gerar-row .field input:disabled {
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.gerar-row .field input.invalid {
+  border-color: var(--clay);
+  background: #fdf5f2;
+}
+
+.gerar-notice {
+  align-self: end;
+  padding-bottom: 8px;
+}
+
+.gerar-changed {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--sage-dark);
+  font-size: 0.88rem;
+}
+
+.gerar-already {
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.gerar-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.gerar-footer p {
+  margin: 0;
+}
+
+.gerar-total {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.7rem;
+  font-weight: 600;
+}
+
+.gerar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.gerar .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+  .gerar-row {
+    grid-template-columns: minmax(0, 1fr) 90px;
+    gap: 10px 12px;
+    padding: 16px 0;
+  }
+
+  .gerar-person,
+  .gerar-changed,
+  .gerar-notice {
+    grid-column: 1 / -1;
+  }
+
+  .gerar-notice {
+    padding-bottom: 0;
+  }
+
+  .gerar-actions {
+    width: 100%;
+  }
+
+  .gerar-actions .btn,
+  .gerar-actions .btn-ghost {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  .gerar-actions .btn {
+    order: -1;
+  }
+
+  .gerar-actions .message-error {
+    order: -2;
+  }
+}
+
 .week-grid .card h2 {
   font-size: 1.15rem;
 }

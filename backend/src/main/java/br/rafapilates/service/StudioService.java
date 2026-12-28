@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,6 +37,7 @@ public class StudioService {
   private static final Set<String> KINDS = Set.of("individual", "dupla", "grupo");
   private static final Set<String> APPOINTMENT_STATUSES =
       Set.of("agendado", "realizado", "cancelado", "faltou");
+  private static final int DEFAULT_AMOUNT_CENTS = 32_000;
   static final List<String> PILATES_ENTRADA =
       List.of(
           "CADILAC",
@@ -129,11 +131,11 @@ public class StudioService {
     patient.setCreatedAt(clock.nowLocalDateTime());
     patients.save(patient);
 
-    double amount = number(body.get("mensalidade"), 320);
+    int amountCents = cadastroAmountCents(body.get("mensalidade"));
     int dueDay = clampDueDay(number(body.get("vencimento"), 10));
     createCadastroFee(
         patient.getId(),
-        (int) Math.round(amount * 100),
+        amountCents,
         dueDay,
         flag(body.get("mensalidadePaga")));
     return patientView(patient);
@@ -417,23 +419,85 @@ public class StudioService {
     return feeView(fee, clock.todayISO());
   }
 
-  @Transactional
-  public Map<String, Object> generateFees(Map<String, Object> body) {
-    String competence = text(body, "competence").isBlank() ? clock.currentCompetence() : text(body, "competence");
-    int dueDay = clampDueDay(number(body.get("dueDay"), 10));
-    double amount = number(body.get("amount"), 320);
-    String due = competence + "-" + pad(dueDay);
-    String today = clock.todayISO();
-    int created = 0;
+  /** Quem ainda não tem mensalidade no mês, com o valor e o dia que a pessoa já paga. */
+  @Transactional(readOnly = true)
+  public Map<String, Object> feeDraft(String rawCompetence) {
+    String competence = requireCompetence(rawCompetence);
+    Map<Long, List<MonthlyFee>> feesByPatient =
+        fees.findAll().stream().collect(Collectors.groupingBy(MonthlyFee::getPatientId));
+    List<Map<String, Object>> rows = new ArrayList<>();
+    List<String> alreadyCharged = new ArrayList<>();
     for (Patient patient : patients.findByStatusOrderByNameAsc("ativo")) {
-      if (skipOverdueGenerate(patient, competence, due, today)) {
+      List<MonthlyFee> own = feesByPatient.getOrDefault(patient.getId(), List.of());
+      if (own.stream().anyMatch(fee -> competence.equals(fee.getCompetence()))) {
+        alreadyCharged.add(patient.getName());
         continue;
       }
-      if (createFeeIfMissing(patient.getId(), competence, (int) Math.round(amount * 100), due)) {
-        created += 1;
+      MonthlyFee base = baseFee(own, competence);
+      Map<String, Object> row = new LinkedHashMap<>();
+      row.put("patientId", patient.getId());
+      row.put("patientName", patient.getName());
+      row.put("patientKind", patient.getKind());
+      row.put("registeredAt", patient.getCreatedAt() == null ? "" : patient.getCreatedAt());
+      row.put("amountCents", base == null || base.getAmountCents() <= 0 ? null : base.getAmountCents());
+      row.put("dueDay", base == null ? null : LocalDate.parse(base.getDueDate()).getDayOfMonth());
+      row.put("hasLaterFee", own.stream().anyMatch(fee -> fee.getCompetence().compareTo(competence) > 0));
+      rows.add(row);
+    }
+    Map<String, Object> view = new LinkedHashMap<>();
+    view.put("competence", competence);
+    view.put("today", clock.todayISO());
+    view.put("reminderDays", properties.getReminderDays());
+    view.put("rows", rows);
+    view.put("alreadyCharged", alreadyCharged);
+    return view;
+  }
+
+  @Transactional
+  public Map<String, Object> generateFees(Map<String, Object> body) {
+    // Uma página aberta antes desta versão ainda manda um valor só para todos.
+    if (!(body.get("items") instanceof List<?> items)) {
+      throw new ApiException(400, "Esta tela mudou. Atualize a página e abra a lista do mês antes de gerar.");
+    }
+    String competence = requireCompetence(text(body, "competence"));
+    Map<Long, FeeItem> chosen = new LinkedHashMap<>();
+    for (Object item : items) {
+      FeeItem row = parseFeeItem(item);
+      if (chosen.put(row.patient().getId(), row) != null) {
+        throw new ApiException(400, row.patient().getName() + " aparece mais de uma vez na lista.");
       }
     }
-    return Map.of("created", created, "competence", competence, "aviso", created + " mensalidade(s) gerada(s) para " + competence + ".");
+    if (chosen.isEmpty()) {
+      throw new ApiException(400, "Marque ao menos uma pessoa.");
+    }
+
+    String today = clock.todayISO();
+    int created = 0;
+    List<String> leftOut = new ArrayList<>();
+    for (FeeItem row : chosen.values()) {
+      Patient patient = row.patient();
+      String due = competence + "-" + pad(row.dueDay());
+      if (!"ativo".equals(patient.getStatus())) {
+        leftOut.add(patient.getName() + " (cadastro inativo)");
+      } else if (skipOverdueGenerate(patient, competence, due, today)) {
+        leftOut.add(patient.getName() + " (entrou depois do vencimento)");
+      } else if (createGeneratedFee(patient.getId(), competence, row.amountCents(), due)) {
+        created += 1;
+      } else {
+        leftOut.add(patient.getName() + " (já tinha mensalidade)");
+      }
+    }
+    String month = clock.competenceLabel(competence);
+    String aviso =
+        switch (created) {
+          case 0 -> "Nenhuma mensalidade gerada para " + month + ".";
+          case 1 -> "1 mensalidade gerada para " + month + ".";
+          default -> created + " mensalidades geradas para " + month + ".";
+        };
+    if (!leftOut.isEmpty()) {
+      aviso += " Fora da geração: " + String.join(", ", leftOut) + ".";
+    }
+    return Map.of("created", created, "competence", competence, "aviso", aviso);
   }
 
   public List<Map<String, Object>> listMessages() {
@@ -595,6 +659,64 @@ public class StudioService {
       return;
     }
     createFeeIfMissing(patientId, competence, amountCents, dueThisMonth);
+  }
+
+  private record FeeItem(Patient patient, int amountCents, int dueDay) {}
+
+  private FeeItem parseFeeItem(Object raw) {
+    if (!(raw instanceof Map<?, ?> item) || !(item.get("patientId") instanceof Number id)) {
+      throw new ApiException(400, "Não foi possível ler a lista. Abra a lista do mês de novo.");
+    }
+    Patient patient = requirePatient(id.longValue());
+    Integer amountCents = wholeNumber(item.get("amountCents"));
+    if (amountCents == null || amountCents <= 0) {
+      throw new ApiException(400, "Informe o valor de " + patient.getName() + ".");
+    }
+    Integer dueDay = wholeNumber(item.get("dueDay"));
+    if (dueDay == null || dueDay < 1 || dueDay > 28) {
+      throw new ApiException(400, "Informe um vencimento de 1 a 28 para " + patient.getName() + ".");
+    }
+    return new FeeItem(patient, amountCents, dueDay);
+  }
+
+  private Integer wholeNumber(Object value) {
+    return value instanceof Integer number ? number : null;
+  }
+
+  /** A última mensalidade antes do mês. Sem nenhuma, a primeira depois dele, que guarda o valor do cadastro. */
+  private MonthlyFee baseFee(List<MonthlyFee> own, String competence) {
+    Comparator<MonthlyFee> byMonth = Comparator.comparing(MonthlyFee::getCompetence);
+    return own.stream()
+        .filter(fee -> fee.getCompetence().compareTo(competence) < 0)
+        .max(byMonth)
+        .or(() -> own.stream().min(byMonth))
+        .orElse(null);
+  }
+
+  private boolean createGeneratedFee(Long patientId, String competence, int amountCents, String due) {
+    try {
+      return createFeeIfMissing(patientId, competence, amountCents, due);
+    } catch (DataIntegrityViolationException error) {
+      throw new ApiException(409, "Este mês acabou de ser gerado em outra tela. Abra a lista de novo para conferir.");
+    }
+  }
+
+  private int cadastroAmountCents(Object raw) {
+    if (raw == null) {
+      return DEFAULT_AMOUNT_CENTS;
+    }
+    Integer cents = MoneyInput.parseCents(raw);
+    if (cents == null) {
+      throw new ApiException(400, "Informe o valor da mensalidade, por exemplo 320,00.");
+    }
+    return cents;
+  }
+
+  private String requireCompetence(String value) {
+    if (value == null || !value.matches("\\d{4}-(0[1-9]|1[0-2])")) {
+      throw new ApiException(400, "Escolha o mês.");
+    }
+    return value;
   }
 
   private boolean skipOverdueGenerate(Patient patient, String competence, String due, String today) {
